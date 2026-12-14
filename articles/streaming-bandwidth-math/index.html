@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>4K 到底要多少带宽：把数字算清楚再买套餐 - 尔湾云技术笔记</title>
+<meta name="description" content="标称 25 Mbps 的 4K 流，峰值能冲到 45 Mbps 以上。本文按平均码率、峰值码率、缓冲策略和多人并发四种情形算清楚真实带宽需求，并给出每小时流量估算公式与套餐选择的判断标准。">
+<meta name="keywords" content="4K 带宽 码率 缓冲 流量估算 套餐选择 1080P 峰值">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/articles/streaming-bandwidth-math/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="4K 到底要多少带宽：把数字算清楚再买套餐 - 尔湾云技术笔记">
+<meta property="og:description" content="标称 25 Mbps 的 4K 流，峰值能冲到 45 Mbps 以上。本文按平均码率、峰值码率、缓冲策略和多人并发四种情形算清楚真实带宽需求，并给出每小时流量估算公式与套餐选择的判断标准。">
+<meta property="og:url" content="https://erwanyun.com.cn/articles/streaming-bandwidth-math/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="4K 到底要多少带宽：把数字算清楚再买套餐 - 尔湾云技术笔记">
+<meta name="twitter:description" content="标称 25 Mbps 的 4K 流，峰值能冲到 45 Mbps 以上。本文按平均码率、峰值码率、缓冲策略和多人并发四种情形算清楚真实带宽需求，并给出每小时流量估算公式与套餐选择的判断标准。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/streaming-bandwidth-math/#page", "url": "https://erwanyun.com.cn/articles/streaming-bandwidth-math/", "name": "4K 到底要多少带宽：把数字算清楚再买套餐 - 尔湾云技术笔记", "description": "标称 25 Mbps 的 4K 流，峰值能冲到 45 Mbps 以上。本文按平均码率、峰值码率、缓冲策略和多人并发四种情形算清楚真实带宽需求，并给出每小时流量估算公式与套餐选择的判断标准。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "4K 到底要多少带宽：把数字算清楚再买套餐", "description": "标称 25 Mbps 的 4K 流，峰值能冲到 45 Mbps 以上。本文按平均码率、峰值码率、缓冲策略和多人并发四种情形算清楚真实带宽需求，并给出每小时流量估算公式与套餐选择的判断标准。", "datePublished": "2026-11-06", "dateModified": "2026-11-11", "inLanguage": "zh-CN", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/streaming-bandwidth-math/"}, "image": "https://erwanyun.com.cn/assets/og-cover.png", "author": {"@type": "Organization", "name": "尔湾云线路运维组", "url": "https://erwanyun.com.cn/about/"}, "publisher": {"@type": "Organization", "name": "尔湾云", "logo": {"@type": "ImageObject", "url": "https://erwanyun.com.cn/assets/icon-512.png"}}, "keywords": "4K 带宽 码率 缓冲 流量估算 套餐选择 1080P 峰值", "articleSection": "带宽", "wordCount": 2500, "proficiencyLevel": "Expert"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://erwanyun.com.cn/"}, {"@type": "ListItem", "position": 2, "name": "技术笔记", "item": "https://erwanyun.com.cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "4K 到底要多少带宽：把数字算清楚再买套餐", "item": "https://erwanyun.com.cn/articles/streaming-bandwidth-math/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/">配置教程</a><a href="../../articles/" aria-current="page">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../articles/">技术笔记</a><em>/</em><span>4K 到底要多少带宽：把数字算清楚再…</span></nav>
+      <h1>4K 到底要多少带宽：把数字算清楚再买套餐</h1>
+      <div class="post-meta"><span>2026-11-06</span><span>更新于 2026-11-11</span><span>约 9 分钟读完</span><span>带宽</span></div>
+      <div class="toc"><p>本文目录</p><ol><li><a href="#s1">先看码率的真实分布</a></li><li><a href="#s2">缓冲策略决定了你能忍受多小的带宽</a></li><li><a href="#s3">多人同时看，需要的是「总和 + 余量」</a></li><li><a href="#s4">中转链路的带宽不等于你测出来的速度</a></li><li><a href="#s5">流量怎么估：一小时到底吃掉多少</a></li><li><a href="#s6">三档套餐怎么选，给一个具体判断</a></li></ol></div>
+      <div class="post-body">
+<p>「标称 25 Mbps 的 4K 流，为什么我一放就卡？」这是买套餐前最该弄清楚的问题。答案不在「4K 需要多少带宽」这句口号里，而在三个容易被忽略的变量：峰值码率、缓冲策略、以及同时在线的设备数。</p>
+
+<h2 id="s1">先看码率的真实分布</h2>
+<p>流媒体平台给的是<b>平均码率</b>，播放器要的是<b>峰值码率</b>。一段静态风景镜头的平均码率可能只有 8 Mbps，而切到一个高速运动的场景，峰值能瞬间冲到 35–45 Mbps。平台用可变码率（VBR）来省带宽，代价是峰值时对链路有突发要求。</p>
+
+<div class="tbl-wrap"><table class="data">
+  <thead><tr><th>分辨率</th><th>常见平均码率</th><th>常见峰值码率</th><th>建议链路带宽</th></tr></thead>
+  <tbody>
+    <tr><td>1080P</td><td>4–6 Mbps</td><td>9 Mbps</td><td>15 Mbps 以上</td></tr>
+    <tr><td>1080P 高码率</td><td>8–12 Mbps</td><td>18 Mbps</td><td>25 Mbps 以上</td></tr>
+    <tr><td>4K</td><td>15–20 Mbps</td><td>45 Mbps</td><td>60 Mbps 以上</td></tr>
+    <tr><td>4K HDR 高码率</td><td>25–35 Mbps</td><td>60–80 Mbps</td><td>100 Mbps 以上</td></tr>
+  </tbody>
+</table></div>
+
+<p>注意最后一列是「建议链路带宽」，不是「平均可用带宽」。链路要能承受峰值，而不是恰好等于平均值。</p>
+
+<h2 id="s2">缓冲策略决定了你能忍受多小的带宽</h2>
+<p>所有播放器都有前瞻缓冲，短则几秒，长则几十秒。缓冲的意义是把瞬时抖动吸收掉。所以「平均带宽略低于码率但仍能看」是可能的，条件是网络抖动小。</p>
+
+<p>反过来，如果链路不稳定（丢包 1%、延迟抖动 200 ms），即使平均带宽远超码率，播放器也会频繁降码率——因为它判断「下一段数据可能来不及」。你会看到一个奇怪的现象：测速 200 Mbps，4K 却一直停在 1080P。这不是带宽问题，是稳定性问题。</p>
+
+<blockquote><p>一句可操作的判断：如果测速够快但画质上不去，去看丢包与抖动，而不是继续加带宽。抖动大时，任何一个播放器都会保守。</p></blockquote>
+
+<h2 id="s3">多人同时看，需要的是「总和 + 余量」</h2>
+<p>很多人用「一个人看 4K 要 60 Mbps」来算总需求，然后买 100 Mbps 的线路，结果三个人一起看就卡。原因是三个流的峰值不会完全错开，也不会完全重叠，期望值大约是 1.6 倍单流峰值，而不是 3 倍；但当其中一人在拖进度条时，会短时拉满。稳妥的算法是：</p>
+<pre><code>需求带宽 ≈ 单流峰值 × 人数 × 0.6 + 20 Mbps（余量）</code></pre>
+<p>三个人看 4K：45 × 3 × 0.6 + 20 ≈ 101 Mbps。所以「100 Mbps 够三个人看 4K」这个说法是对的，但余量几乎没有，任何一次拖进度都会卡一下。</p>
+
+<h2 id="s4">中转链路的带宽不等于你测出来的速度</h2>
+<p>这里要讲清楚一件事：测速网站给出的数字，是「到测速服务器」的吞吐，而播放器要的是「到流媒体 CDN」的吞吐。两者可能差很多。</p>
+<ul>
+  <li>测速服务器如果是就近节点，走的可能是短路径；流媒体 CDN 的落地在另一个地区。</li>
+  <li>测速通常是多线程，播放器多数是单连接或少量连接，单连接跑不满高带宽是常态。</li>
+  <li>测速时间短，播放是持续负载，上游限速策略会在持续负载下才起作用。</li>
+</ul>
+<p>所以我们建议用「真实播放」来判断，而不是用测速数字。买套餐前用体验额度实际播一小时 4K，比看十个测速截图有用。</p>
+
+<h2 id="s5">流量怎么估：一小时到底吃掉多少</h2>
+<p>按平均码率算最直观：4K 20 Mbps 看一小时 ≈ 9 GB；1080P 6 Mbps 看一小时 ≈ 2.7 GB。反推也很方便：</p>
+<pre><code>每小时流量(GB) ≈ 码率(Mbps) × 3600 / 8 / 1024</code></pre>
+<p>那么 1 TB 的套餐能看多少 4K？按每小时 9 GB 算，大约 111 小时，平均每天 3.7 小时。如果你还下载游戏、同步网盘、开会，实际可用时间要打个八折。</p>
+
+<h2 id="s6">三档套餐怎么选，给一个具体判断</h2>
+<ol>
+  <li><b>只在手机上看 1080P、每天不到两小时：</b>轻量版 200 GB 足够，注意它只转 TCP，看视频没问题。</li>
+  <li><b>家里一台电视 4K、手机平板各一台：</b>标准版 1 TB，同时在线 6 台刚好覆盖。要求是主线路放在晚高峰实测稳定的那条。</li>
+  <li><b>工作室、多台路由、需要下载大文件：</b>团队版 6 TB 共享池，重点不是流量而是独立入口，避免和零售用户抢带宽。</li>
+</ol>
+<p>最后提醒一句：不要因为「反正超出只降速」就故意买小套餐。降速之后的体验（8 到 20 Mbps）在 4K 场景里是不可用的，等于这个月剩下的时间白买。按峰值算，不要按均值算。</p>
+      </div>
+      <div class="post-tags"><a href="../../articles/">带宽</a><a href="../../articles/">4K</a><a href="../../articles/">码率</a><a href="../../articles/">流量估算</a></div>
+      <div class="post-nav"><a href="../../articles/router-proxy-memory-mtu/">← 上一篇：在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑</a><a href="../../articles/sla-and-maintenance/">下一篇：我们怎么把可用率做到 99.9%：一次计划内维护的完整流程 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>四个入口分开跑，一份订阅覆盖 Windows / macOS / 安卓 / iOS / 软路由。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card">
+        <h3 style="font-size:15.5px">关于这些文章</h3>
+        <p style="font-size:13.6px">写的人就是值守线路的那几个人。数据来自入口机探测记录与工单复现，能贴的都贴了，涉及用户隐私的部分做了脱敏。</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

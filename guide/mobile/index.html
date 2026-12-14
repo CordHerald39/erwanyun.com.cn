@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>手机端配置 - 尔湾云安卓与 iOS 的设置要点</title>
+<meta name="description" content="尔湾云手机端配置教程：安卓的后台保活三处设置、分应用代理两种模式、热点共享失效原因；iOS 的网络扩展授权、单 VPN 冲突与网络切换行为，附两端通用建议。">
+<meta name="keywords" content="安卓加速器设置,分应用代理,iOS VPN 授权,手机加速器后台保活,热点共享代理">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/guide/mobile/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="手机端配置 - 尔湾云安卓与 iOS 的设置要点">
+<meta property="og:description" content="尔湾云手机端配置教程：安卓的后台保活三处设置、分应用代理两种模式、热点共享失效原因；iOS 的网络扩展授权、单 VPN 冲突与网络切换行为，附两端通用建议。">
+<meta property="og:url" content="https://erwanyun.com.cn/guide/mobile/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="手机端配置 - 尔湾云安卓与 iOS 的设置要点">
+<meta name="twitter:description" content="尔湾云手机端配置教程：安卓的后台保活三处设置、分应用代理两种模式、热点共享失效原因；iOS 的网络扩展授权、单 VPN 冲突与网络切换行为，附两端通用建议。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/guide/mobile/#page", "url": "https://erwanyun.com.cn/guide/mobile/", "name": "手机端配置 - 尔湾云安卓与 iOS 的设置要点", "description": "尔湾云手机端配置教程：安卓的后台保活三处设置、分应用代理两种模式、热点共享失效原因；iOS 的网络扩展授权、单 VPN 冲突与网络切换行为，附两端通用建议。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/" aria-current="page">配置教程</a><a href="../../articles/">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../guide/">配置教程</a><em>/</em><span>手机端配置</span></nav>
+      <h1>手机端配置：安卓与 iOS 各自的三个关键点</h1>
+      <div class="post-meta"><span>2026-11-29</span><span>约 7 分钟读完</span><span>适用于 v5.3.2</span></div>
+      <div class="toc"><p>本文目录</p><ol>
+        <li><a href="#a1">安卓：先解决后台被清理</a></li>
+        <li><a href="#a2">安卓：分应用代理怎么设</a></li>
+        <li><a href="#a3">安卓：热点共享为什么会失效</a></li>
+        <li><a href="#i1">iOS：网络扩展授权只有一次机会</a></li>
+        <li><a href="#i2">iOS：蜂窝与 Wi-Fi 的行为差异</a></li>
+        <li><a href="#x1">两端通用的三个建议</a></li>
+      </ol></div>
+      <div class="post-body">
+        <p>手机端的问题九成不在线路，而在系统把应用杀掉了。这篇把两端最容易出问题的地方拆开讲，都是客服工单里反复出现的情形。</p>
+
+        <h2 id="a1">安卓：先解决后台被清理</h2>
+        <p>国内几家深度定制系统对后台进程的管控比原生 Android 严格得多。表现是：连上之后过十几分钟自动断开，重新打开应用又得手动点连接。这不是断流，是进程被回收了。</p>
+        <p>要处理的地方有三处，缺一不可：</p>
+        <ul>
+          <li><b>电池优化白名单。</b>设置 → 应用 → 找到本应用 → 电池 → 选「不受限制」。</li>
+          <li><b>自启动与关联启动。</b>应用管理里的权限页面，把自启动打开。</li>
+          <li><b>最近任务锁定。</b>在任务列表里下拉或长按锁定本应用，避免一键清理时被清掉。</li>
+        </ul>
+        <p>客户端内还有一个「后台保活」的三档开关：省电、均衡、激进。选激进会常驻一个前台通知，耗电约每小时 1.5%–2%，换来的是基本不会掉线。不建议长期开激进，除非你在用蜂窝网络跑长连接。</p>
+
+        <h2 id="a2">安卓：分应用代理怎么设</h2>
+        <p>分应用代理解决的是「某些应用必须走直连」的问题，比如本地局域网控制的智能家居 App、公司的内网应用。设置入口在「设置 → 分应用代理」，两种模式：</p>
+        <ul>
+          <li><b>仅代理所选应用：</b>白名单思路，省流量、影响面小。适合流量套餐较小的用户。</li>
+          <li><b>绕过所选应用：</b>黑名单思路，其他全部走中转。适合需要全局但又要把少数应用排除在外的人。</li>
+        </ul>
+        <p>注意一点：分应用代理对使用原生 socket 绕开系统代理的应用不生效，这类应用只有 TUN 模式（安卓上一般叫 VPN 服务模式）才能接管。</p>
+
+        <h2 id="a3">安卓：热点共享为什么会失效</h2>
+        <p>安卓的 VPN 服务默认不覆盖热点接口。也就是说你开着热点给平板用，平板走的是运营商直连，不是中转。部分机型支持「热点共享代理」开关，打开后才生效；不支持的机型只能让平板自己装客户端。</p>
+
+        <h2 id="i1">iOS：网络扩展授权只有一次机会</h2>
+        <p>iOS 上每次安装或升级测试版本，系统会弹一次「允许添加 VPN 配置」。如果误点了不允许，应用会一直在「正在连接」状态，而且不会再弹第二次。补救办法是去「设置 → 通用 → VPN 与设备管理」里手动允许，或直接卸载重装。</p>
+        <p>另外 iOS 同一时间只允许一个 VPN 配置处于连接状态。如果你同时装了其他网络类应用，它们会互相顶掉，表现为「刚连上就断」，看起来很像线路问题。</p>
+
+        <h2 id="i2">iOS：蜂窝与 Wi-Fi 的行为差异</h2>
+        <p>iOS 在切换网络时会重建 VPN 隧道。地铁里 Wi-Fi 与蜂窝来回切换时，会出现几秒钟的完全断网，这是系统行为，不是掉线。如果切换后长时间不恢复，多半是当时挂的线路正好在波动，换一条即可。</p>
+
+        <h2 id="x1">两端通用的三个建议</h2>
+        <ol>
+          <li><b>不要把订阅链接存进备忘录或聊天记录。</b>链接就是凭据，泄露了等于把账号给出去了。</li>
+          <li><b>测速不要只看一次。</b>手机测速受信号、基站负载影响极大，同一位置连续测三次取中间那次。</li>
+          <li><b>出门前先确认连接正常。</b>在 Wi-Fi 下连好再出门，比在车站里一边等车一边排错要省事得多。</li>
+        </ol>
+      </div>
+      <div class="post-tags"><a href="../../guide/">手机端</a><a href="../../guide/">安卓</a><a href="../../guide/">iOS</a><a href="../../guide/">后台保活</a></div>
+      <div class="post-nav"><a href="../../guide/first-connect/">← 上一篇：首次连接</a><a href="../../guide/router/">下一篇：软路由配置 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>手机端也支持分应用代理，流量只花在需要的应用上。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card"><h3 style="font-size:15.5px">相关下载</h3><p style="font-size:13.6px">安卓 APK 直装，iOS 走 TestFlight 分发，版本号与系统要求见 <a href="../../download/">下载中心</a>。</p></div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

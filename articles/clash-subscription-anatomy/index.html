@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>一份 Clash 订阅里到底有什么，逐段拆开看 - 尔湾云技术笔记</title>
+<meta name="description" content="订阅不是一串神秘代码。proxies、proxy-groups、rules 三段各管什么，四种分组类型的真实差异，为什么规则顺序会改变结果，以及哪些字段改了会直接连不上。含一份可直接套用的最小配置。">
+<meta name="keywords" content="Clash 订阅 proxy-groups rules 分流规则 url-test fallback select">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/articles/clash-subscription-anatomy/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="一份 Clash 订阅里到底有什么，逐段拆开看 - 尔湾云技术笔记">
+<meta property="og:description" content="订阅不是一串神秘代码。proxies、proxy-groups、rules 三段各管什么，四种分组类型的真实差异，为什么规则顺序会改变结果，以及哪些字段改了会直接连不上。含一份可直接套用的最小配置。">
+<meta property="og:url" content="https://erwanyun.com.cn/articles/clash-subscription-anatomy/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="一份 Clash 订阅里到底有什么，逐段拆开看 - 尔湾云技术笔记">
+<meta name="twitter:description" content="订阅不是一串神秘代码。proxies、proxy-groups、rules 三段各管什么，四种分组类型的真实差异，为什么规则顺序会改变结果，以及哪些字段改了会直接连不上。含一份可直接套用的最小配置。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/clash-subscription-anatomy/#page", "url": "https://erwanyun.com.cn/articles/clash-subscription-anatomy/", "name": "一份 Clash 订阅里到底有什么，逐段拆开看 - 尔湾云技术笔记", "description": "订阅不是一串神秘代码。proxies、proxy-groups、rules 三段各管什么，四种分组类型的真实差异，为什么规则顺序会改变结果，以及哪些字段改了会直接连不上。含一份可直接套用的最小配置。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "一份 Clash 订阅里到底有什么，逐段拆开看", "description": "订阅不是一串神秘代码。proxies、proxy-groups、rules 三段各管什么，四种分组类型的真实差异，为什么规则顺序会改变结果，以及哪些字段改了会直接连不上。含一份可直接套用的最小配置。", "datePublished": "2026-11-20", "dateModified": "2026-11-24", "inLanguage": "zh-CN", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/clash-subscription-anatomy/"}, "image": "https://erwanyun.com.cn/assets/og-cover.png", "author": {"@type": "Organization", "name": "尔湾云线路运维组", "url": "https://erwanyun.com.cn/about/"}, "publisher": {"@type": "Organization", "name": "尔湾云", "logo": {"@type": "ImageObject", "url": "https://erwanyun.com.cn/assets/icon-512.png"}}, "keywords": "Clash 订阅 proxy-groups rules 分流规则 url-test fallback select", "articleSection": "订阅", "wordCount": 2800, "proficiencyLevel": "Expert"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://erwanyun.com.cn/"}, {"@type": "ListItem", "position": 2, "name": "技术笔记", "item": "https://erwanyun.com.cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "一份 Clash 订阅里到底有什么，逐段拆开看", "item": "https://erwanyun.com.cn/articles/clash-subscription-anatomy/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/">配置教程</a><a href="../../articles/" aria-current="page">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../articles/">技术笔记</a><em>/</em><span>一份 Clash 订阅里到底有什么，…</span></nav>
+      <h1>一份 Clash 订阅里到底有什么，逐段拆开看</h1>
+      <div class="post-meta"><span>2026-11-20</span><span>更新于 2026-11-24</span><span>约 11 分钟读完</span><span>订阅</span></div>
+      <div class="toc"><p>本文目录</p><ol><li><a href="#s1">第一段：proxies 描述节点</a></li><li><a href="#s2">第二段：proxy-groups 决定怎么选</a></li><li><a href="#s3">第三段：rules 是顺序敏感的</a></li><li><a href="#s4">三条改动禁区</a></li><li><a href="#s5">订阅更新与本地修改怎么共存</a></li><li><a href="#s6">怎么确认配置真的生效</a></li></ol></div>
+      <div class="post-body">
+<p>很多人第一次打开订阅链接，看到的是一段并不长的 yaml，觉得「这东西很神秘」。其实它只有三段核心内容：<code>proxies</code> 说有哪些节点、<code>proxy-groups</code> 说这些节点怎么分组、<code>rules</code> 说哪些流量走哪一组。顺序错了，结果就错；某一字段写错，客户端直接不认。</p>
+
+<p>下面按这三段拆开讲，每段都配一个最小的例子，最后给三条最容易踩的改动禁区。</p>
+
+<h2 id="s1">第一段：proxies 描述节点</h2>
+<p>每条节点至少要三个字段：名字、类型、服务器地址与端口。其余都是可选的加密或传输参数。</p>
+
+<pre><code>proxies:
+  - name: "HK-01"
+    type: ss
+    server: 203.0.113.24
+    port: 8443
+    cipher: aes-128-gcm
+    password: "这里填你的连接密码"
+    udp: true</code></pre>
+
+<p>这里最容易被忽略的是 <code>udp: true</code>。它决定这条节点是否转发 UDP。默认多数客户端是关的，于是会出现「网页正常、联机游戏进不去房间」的现象。协议本身支持不代表配置开着了，两回事。</p>
+
+<p>另一处是 <code>name</code>。这个名字是后面分组与规则引用它的唯一凭据。名字里带冒号、井号或中文引号要加引号，否则解析器会把后面那截当成注释。</p>
+
+<h2 id="s2">第二段：proxy-groups 决定怎么选</h2>
+<p>分组有几种常见类型，各自的语义完全不同：</p>
+<div class="tbl-wrap"><table class="data">
+  <thead><tr><th>类型</th><th>行为</th><th>适合放在哪</th></tr></thead>
+  <tbody>
+    <tr><td>select</td><td>完全由用户手动选</td><td>主节点组</td></tr>
+    <tr><td>url-test</td><td>按 URL 测速自动选最快的</td><td>同地区的多个节点</td></tr>
+    <tr><td>fallback</td><td>按顺序用，第一个不通才换下一个</td><td>主备线路</td></tr>
+    <tr><td>load-balance</td><td>按哈希或轮询分摊</td><td>大流量下载、多线程任务</td></tr>
+  </tbody>
+</table></div>
+
+<p>常见的错误是把主节点组设成 <code>url-test</code>，觉得「自动选最快」很聪明。问题在于测速值只反映「到测速 URL 的那一次握手」，晚高峰时它可能在两条烂线路之间反复横跳，每次切换都会断掉正在进行的连接。主节点组用 <code>select</code>，或者用 <code>fallback</code> 只做故障切换，稳定性会明显提升。</p>
+
+<pre><code>proxy-groups:
+  - name: "PROXY"
+    type: select
+    proxies: ["HK-01", "HK-02", "JP-01", "SG-01", "DIRECT"]
+  - name: "AUTO"
+    type: fallback
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    proxies: ["HK-01", "HK-02", "JP-01"]</code></pre>
+
+<h2 id="s3">第三段：rules 是顺序敏感的</h2>
+<p>规则从上往下匹配，第一条命中的就决定去向，后面的不再看。所以「把 <code>GEOIP,CN,DIRECT</code> 放在最上面」和「放在最下面」是完全不同的两种行为。</p>
+
+<pre><code>rules:
+  - DOMAIN-SUFFIX,erwanyun.com.cn,DIRECT      # 自己的站点永远直连
+  - DOMAIN-KEYWORD,github,AUTO
+  - GEOIP,CN,DIRECT
+  - MATCH,PROXY</code></pre>
+
+<p>最下面那条 <code>MATCH</code> 是兜底，任何客户端都不允许漏掉它。漏掉的表现是「部分应用完全没网」，而且很难判断，因为它不报错。</p>
+
+<h2 id="s4">三条改动禁区</h2>
+<ol>
+  <li><b>不要改节点名。</b>订阅每小时会整份覆盖一次，你改的名字下次更新就没了。需要别名的话用客户端的分组重命名功能，它存在本地。</li>
+  <li><b>不要在 <code>rules</code> 里写 IP 段。</b>IP 规则性能开销比域名规则大得多，几十条还行，几百条会让路由器卡顿。</li>
+  <li><b>不要把 <code>MATCH</code> 删掉。</b>这是最常见的「改了之后完全不认配置」的原因。</li>
+</ol>
+
+<h2 id="s5">订阅更新与本地修改怎么共存</h2>
+<p>订阅是整份覆盖的。如果你想长期保留自己的规则，正确做法是用客户端的「覆写」或「配置合并」功能，在订阅之外挂一份本地补丁，而不是直接改下载下来的文件。</p>
+
+<p>覆写的合并顺序通常是：先订阅、再补丁，补丁里的 <code>rules</code> 会被<b>插到最前面</b>（而不是追加到最后）。知道这一点很重要，否则你会疑惑为什么自己的规则总是先生效。</p>
+
+<h2 id="s6">怎么确认配置真的生效</h2>
+<p>改完配置别急着用浏览器验证，先看客户端的三处：</p>
+<ul>
+  <li>连接日志里有没有 <code>parse error</code>，有的话说明 yaml 语法有问题，通常在上面几行的行号里能定位。</li>
+  <li>节点列表数量对不对。少了说明某些节点被判定为非法跳过了。</li>
+  <li>规则命中记录里，你刚访问的域名命中了哪一条。这一步直接证明规则生效。</li>
+</ul>
+<p>三处都对，才轮到测速度。顺序反过来做，很容易把「规则没生效」误判成「线路慢」。</p>
+
+<blockquote><p>一句话总结：<code>proxies</code> 决定有什么，<code>proxy-groups</code> 决定怎么挑，<code>rules</code> 决定谁走哪条。三段的顺序和引用名必须严格对上，其余都是细节。</p></blockquote>
+      </div>
+      <div class="post-tags"><a href="../../articles/">Clash</a><a href="../../articles/">订阅</a><a href="../../articles/">分流规则</a><a href="../../articles/">配置</a></div>
+      <div class="post-nav"><a href="../../articles/dns-before-first-packet/">← 上一篇：换了 DNS 反而更慢：解析与首包的关系是怎么算的</a><a href="../../articles/router-proxy-memory-mtu/">下一篇：在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>四个入口分开跑，一份订阅覆盖 Windows / macOS / 安卓 / iOS / 软路由。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card">
+        <h3 style="font-size:15.5px">关于这些文章</h3>
+        <p style="font-size:13.6px">写的人就是值守线路的那几个人。数据来自入口机探测记录与工单复现，能贴的都贴了，涉及用户隐私的部分做了脱敏。</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

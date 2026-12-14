@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>技术笔记 - 尔湾云线路排查、解析、订阅与协议文档</title>
+<meta name="description" content="尔湾云技术笔记合集：晚高峰丢包排查、DNS 与首包、Clash 订阅结构、软路由内存与 MTU、4K 带宽估算、可用率维护流程、协议选型、游戏自查清单、CDN 调度、订阅更新机制与路径拆解共十一篇原创长文。">
+<meta name="keywords" content="机场技术笔记,线路排查,DNS 解析,Clash 订阅,软路由 MTU,带宽估算,SLA 维护,协议选型,游戏延迟,CDN 调度,traceroute">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/articles/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="技术笔记 - 尔湾云线路排查、解析、订阅与协议文档">
+<meta property="og:description" content="尔湾云技术笔记合集：晚高峰丢包排查、DNS 与首包、Clash 订阅结构、软路由内存与 MTU、4K 带宽估算、可用率维护流程、协议选型、游戏自查清单、CDN 调度、订阅更新机制与路径拆解共十一篇原创长文。">
+<meta property="og:url" content="https://erwanyun.com.cn/articles/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="技术笔记 - 尔湾云线路排查、解析、订阅与协议文档">
+<meta name="twitter:description" content="尔湾云技术笔记合集：晚高峰丢包排查、DNS 与首包、Clash 订阅结构、软路由内存与 MTU、4K 带宽估算、可用率维护流程、协议选型、游戏自查清单、CDN 调度、订阅更新机制与路径拆解共十一篇原创长文。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../sitemap.xml">
+<link rel="preload" as="style" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/#page", "url": "https://erwanyun.com.cn/articles/", "name": "技术笔记 - 尔湾云线路排查、解析、订阅与协议文档", "description": "尔湾云技术笔记合集：晚高峰丢包排查、DNS 与首包、Clash 订阅结构、软路由内存与 MTU、4K 带宽估算、可用率维护流程、协议选型、游戏自查清单、CDN 调度、订阅更新机制与路径拆解共十一篇原创长文。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://erwanyun.com.cn/"}, {"@type": "ListItem", "position": 2, "name": "技术笔记", "item": "https://erwanyun.com.cn/articles/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../">首页</a><a href="../download/">客户端下载</a><a href="../pricing/">套餐资费</a><a href="../network/">线路与节点</a><a href="../status/">线路监测</a><a href="../guide/">配置教程</a><a href="../articles/" aria-current="page">技术笔记</a><a href="../faq/">常见问题</a><a href="../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<section class="pagehead">
+  <div class="wrap">
+    <nav class="crumb" aria-label="面包屑"><a href="../">首页</a><em>/</em><span>技术笔记</span></nav>
+    <h1>技术笔记</h1>
+    <p class="lead">我们把日常排查里碰到的东西写下来。写的人就是值守线路的那几个人，数据来自入口机探测记录与工单复现，能贴的都贴了，涉及用户隐私的部分做了脱敏。</p>
+  </div>
+</section>
+<div class="body">
+  <div class="wrap">
+    <div class="arts" style="margin-bottom:30px">
+      <article class="art">
+        <p class="cat">排查实录</p>
+        <h2><a href="./evening-peak-packet-loss/">晚上八点必抖：一次晚高峰丢包的完整排查记录</a></h2>
+        <p>用户报「每天 20:10 前后开始卡，22:40 自己好，换三条线路都一样」。我们从入口机探针一路查到上游，最终发现问题出在用户家 PPPoE 路由器的 MTU 与硬件 NAT 上。含完整命令与判据。</p>
+        <div class="foot"><span>2026-12-04</span><span>9 分钟读完</span></div>
+      </article><article class="art">
+        <p class="cat">解析</p>
+        <h3><a href="./dns-before-first-packet/">换了 DNS 反而更慢：解析与首包的关系是怎么算的</a></h3>
+        <p>把 DNS 换成境外公共解析之后网页打开变慢，是很常见的反向优化。根因在解析服务器位置、缓存命中率与 EDNS 定位，本文给出四种配置的耗时对照与可复现的十分钟实验。</p>
+        <div class="foot"><span>2026-11-27</span><span>8 分钟读完</span></div>
+      </article><article class="art">
+        <p class="cat">订阅</p>
+        <h3><a href="./clash-subscription-anatomy/">一份 Clash 订阅里到底有什么，逐段拆开看</a></h3>
+        <p>订阅不是一串神秘代码。proxies、proxy-groups、rules 三段各管什么，四种分组类型的真实差异，为什么规则顺序会改变结果，以及哪些字段改了会直接连不上。含一份可直接套用的最小配置。</p>
+        <div class="foot"><span>2026-11-20</span><span>11 分钟读完</span></div>
+      </article><article class="art">
+        <p class="cat">软路由</p>
+        <h3><a href="./router-proxy-memory-mtu/">在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑</a></h3>
+        <p>路由器上跑代理和电脑上不是一回事。128 MB 的老路由为什么总在半夜崩、PPPoE 环境为什么要手动把出站 MTU 降到 1400、dnsmasq 与插件抢 53 端口的表现各是什么，附五条验收清单。</p>
+        <div class="foot"><span>2026-11-13</span><span>10 分钟读完</span></div>
+      </article><article class="art">
+        <p class="cat">带宽</p>
+        <h3><a href="./streaming-bandwidth-math/">4K 到底要多少带宽：把数字算清楚再买套餐</a></h3>
+        <p>标称 25 Mbps 的 4K 流，峰值能冲到 45 Mbps 以上。本文按平均码率、峰值码率、缓冲策略和多人并发四种情形算清楚真实带宽需求，并给出每小时流量估算公式与套餐选择的判断标准。</p>
+        <div class="foot"><span>2026-11-06</span><span>9 分钟读完</span></div>
+      </article><article class="art">
+        <p class="cat">运维</p>
+        <h3><a href="./sla-and-maintenance/">我们怎么把可用率做到 99.9%：一次计划内维护的完整流程</a></h3>
+        <p>99.9% 不是运气。以一个季度 129.6 分钟的停机预算为起点，讲清不可用的定义、预算分配、变更窗口选择、灰度顺序与三条回滚条件，以及为什么复盘模板禁止写「加强管理」。</p>
+        <div class="foot"><span>2026-10-31</span><span>10 分钟读完</span></div>
+      </article><article class="art">
+        <p class="cat">协议</p>
+        <h3><a href="./protocol-choice-ss-trojan-vless/">SS、Trojan、VLESS：三种协议在真实链路里的差别</a></h3>
+        <p>三种协议在握手往返次数、单核吞吐、被识别后的代价上各有取舍。本文给出环回实测的吞吐对照、握手成本换算，以及日常网页、联机游戏、软路由、移动网络四种场景的选型建议。</p>
+        <div class="foot"><span>2026-10-23</span><span>11 分钟读完</span></div>
+      </article><article class="art">
+        <p class="cat">游戏</p>
+        <h3><a href="./game-ping-twelve-checks/">联机游戏掉线的十二项自查，从最容易的做起</a></h3>
+        <p>游戏跳 ping、进房间失败、语音断续，八成不是加速器的问题。这份清单按改动成本由低到高排了十二项，前四项五分钟能做完，附三窗口对照表用来判断问题到底在谁身上。</p>
+        <div class="foot"><span>2026-10-16</span><span>10 分钟读完</span></div>
+      </article><article class="art">
+        <p class="cat">解析</p>
+        <h3><a href="./cdn-edge-and-origin/">为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度</a></h3>
+        <p>同一域名在北京与广州解析出不同 IP，不是故障而是边缘调度。本文讲清按解析器定位、ECS 与 Anycast 三种机制的精度差异，三种常见错配的成因，以及「解析结果必须与流量路径一致」这条实用原则。</p>
+        <div class="foot"><span>2026-10-09</span><span>9 分钟读完</span></div>
+      </article><article class="art">
+        <p class="cat">订阅</p>
+        <h3><a href="./subscription-update-model/">订阅为什么每小时更新一次：增量下发与客户端状态机</a></h3>
+        <p>订阅不是每小时都有变化，但必须每小时确认一次。本文讲清服务端生成的三个约束、四类下发触发条件、客户端处理拉取失败的四种策略，以及订阅链接泄露后的处置方式。</p>
+        <div class="foot"><span>2026-09-25</span><span>10 分钟读完</span></div>
+      </article><article class="art">
+        <p class="cat">线路</p>
+        <h3><a href="./routes-around-internet-exit/">线路为什么绕：一次从家宽到海外机房的路径拆解</a></h3>
+        <p>从家宽到海外机房，流量要经过四段路径，每一段都可能成为瓶颈。本文用 traceroute 逐跳拆解，说明互联点、国际出口拥塞与绕行策略的取舍，并给出可直接复用的排查记录格式。</p>
+        <div class="foot"><span>2026-09-18</span><span>9 分钟读完</span></div>
+      </article>
+    </div>
+    <div class="note"><b>关于内容：</b>这批文章按「排查实录 / 解析 / 订阅 / 软路由 / 带宽 / 运维 / 协议 / 游戏 / 线路」九类整理，每篇都附了可复现的命令或对照表。发现问题请走 <a href="../contact/">联系我们</a>。</div>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../download/">客户端下载</a></li>
+    <li><a href="../pricing/">套餐与计费</a></li>
+    <li><a href="../network/">线路与节点</a></li>
+    <li><a href="../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../guide/">配置教程</a></li>
+    <li><a href="../guide/first-connect/">首次连接</a></li>
+    <li><a href="../faq/">常见问题</a></li>
+    <li><a href="../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../about/">关于尔湾云</a></li>
+    <li><a href="../articles/">技术笔记</a></li>
+    <li><a href="../legal/terms/">服务条款</a></li>
+    <li><a href="../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../legal/terms/">服务条款</a> · <a href="../legal/privacy/">隐私说明</a> · <a href="../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../assets/js/main.js" defer></script>
+</body>
+</html>

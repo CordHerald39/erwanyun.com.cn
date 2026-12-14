@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>软路由配置 - 尔湾云 OpenWrt 安装命令与三处常见坑</title>
+<meta name="description" content="尔湾云软路由配置教程：OpenWrt 上安装代理插件的脚本与 ipk 两种方式、订阅导入与分流设置，以及内存、MTU、DNS 劫持顺序三处最容易翻车的地方，附验收命令。">
+<meta name="keywords" content="OpenWrt 代理教程,软路由配置,PPPoE MTU,代理 DNS 劫持,dnsmasq 分流,swap 设置">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/guide/router/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="软路由配置 - 尔湾云 OpenWrt 安装命令与三处常见坑">
+<meta property="og:description" content="尔湾云软路由配置教程：OpenWrt 上安装代理插件的脚本与 ipk 两种方式、订阅导入与分流设置，以及内存、MTU、DNS 劫持顺序三处最容易翻车的地方，附验收命令。">
+<meta property="og:url" content="https://erwanyun.com.cn/guide/router/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="软路由配置 - 尔湾云 OpenWrt 安装命令与三处常见坑">
+<meta name="twitter:description" content="尔湾云软路由配置教程：OpenWrt 上安装代理插件的脚本与 ipk 两种方式、订阅导入与分流设置，以及内存、MTU、DNS 劫持顺序三处最容易翻车的地方，附验收命令。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/guide/router/#page", "url": "https://erwanyun.com.cn/guide/router/", "name": "软路由配置 - 尔湾云 OpenWrt 安装命令与三处常见坑", "description": "尔湾云软路由配置教程：OpenWrt 上安装代理插件的脚本与 ipk 两种方式、订阅导入与分流设置，以及内存、MTU、DNS 劫持顺序三处最容易翻车的地方，附验收命令。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "HowTo", "name": "在 OpenWrt 软路由上配置尔湾云代理", "inLanguage": "zh-CN", "step": [{"@type": "HowToStep", "name": "确认硬件规格", "text": "检查内存与 CPU，128 MB 以下不建议跑整屋代理。"}, {"@type": "HowToStep", "name": "安装插件", "text": "使用安装脚本或 ipk 包安装。"}, {"@type": "HowToStep", "name": "导入订阅并分流", "text": "导入订阅链接，选择大陆白名单模式。"}, {"@type": "HowToStep", "name": "调整 MTU 与 DNS", "text": "出站 MTU 设为 1400，检查 DNS 劫持顺序。"}, {"@type": "HowToStep", "name": "验收", "text": "用 curl 查出口 IP、nslookup 查国内域名解析、logread 查服务状态。"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/" aria-current="page">配置教程</a><a href="../../articles/">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../guide/">配置教程</a><em>/</em><span>软路由配置</span></nav>
+      <h1>软路由配置：在 OpenWrt 上装代理的完整流程</h1>
+      <div class="post-meta"><span>2026-11-26</span><span>约 12 分钟读完</span><span>适用于 OpenWrt 23.05 及以上</span></div>
+      <div class="toc"><p>本文目录</p><ol>
+        <li><a href="#s0">开始之前：先看路由器够不够用</a></li>
+        <li><a href="#s1">安装：一行脚本与 ipk 两种方式</a></li>
+        <li><a href="#s2">导入订阅并设置分流</a></li>
+        <li><a href="#s3">内存：128 MB 的老路由怎么办</a></li>
+        <li><a href="#s4">MTU：PPPoE 拨号的第一个坑</a></li>
+        <li><a href="#s5">DNS：劫持顺序决定成败</a></li>
+        <li><a href="#s6">验收：三条命令确认真的在走代理</a></li>
+      </ol></div>
+      <div class="post-body">
+        <p>路由器上跑代理，和电脑上装个客户端完全是两件事。电脑上的软件坏了大不了重装，路由器上配错了，全家断网，而你只能用手机热点去救。所以这篇会写得啰嗦一点，尤其是回滚的部分。</p>
+
+        <h2 id="s0">开始之前：先看路由器够不够用</h2>
+        <p>两个硬指标：内存和单核性能。走代理时每个连接都要做一次加解密，百元级路由的 CPU 在 200 Mbps 以上就会成为瓶颈，表现为「测速只有一半、CPU 占用 100%」。</p>
+        <div class="tbl-wrap"><table class="data">
+          <thead><tr><th>内存</th><th>能跑多少</th><th>建议</th></tr></thead>
+          <tbody>
+            <tr><td>64 MB</td><td>基本跑不动，装完就 OOM</td><td>别折腾，换成电脑或手机端</td></tr>
+            <tr><td>128 MB</td><td>一到两台设备，200 Mbps 以内</td><td>可以试，必须开 swap 并关掉日志</td></tr>
+            <tr><td>256 MB</td><td>三到五台设备，500 Mbps 以内</td><td>够用，注意规则集别太大</td></tr>
+            <tr><td>512 MB 及以上</td><td>整屋设备，1 Gbps 视 CPU 而定</td><td>推荐，x86 软路由基本无压力</td></tr>
+          </tbody>
+        </table></div>
+
+        <h2 id="s1">安装：一行脚本与 ipk 两种方式</h2>
+        <p>脚本方式会自己判断架构并下载对应二进制，适合不想管依赖的人；ipk 方式干净，适合已经有一套自建 feed 的人。</p>
+        <pre><code># 方式一：脚本
+wget -O /tmp/erwan-install.sh https://erwanyun.com.cn/dl/router/erwan-install.sh
+sh /tmp/erwan-install.sh --arch "$(uname -m)"
+
+# 方式二：ipk
+opkg update
+opkg install /tmp/erwan-core.ipk /tmp/erwan-luci.ipk</code></pre>
+        <div class="note"><b>先备份，再动手：</b><code>sysupgrade -b /tmp/backup-$(date +%F).tar.gz</code>，把生成的包拷到电脑上。出问题时用 <code>sysupgrade -r</code> 恢复，比在 SSH 里一条条改回来快得多。</div>
+
+        <h2 id="s2">导入订阅并设置分流</h2>
+        <p>导入订阅后，默认模式是「大陆白名单」：国内域名与 IP 段直连，其余走中转。这个模式对绝大多数家庭都合适。</p>
+        <p>如果你家有 NAS 且需要从外网访问，注意在端口转发和防火墙规则里把 NAS 的入站流量排除在代理之外，否则会出现「在外面连不上家里」的情况。</p>
+
+        <h2 id="s3">内存：128 MB 的老路由怎么办</h2>
+        <p>128 MB 的机器最大的敌人是规则集。一套完整的分流规则解压后能占掉几十兆内存，加上二进制本体和 opkg 缓存，很容易触顶。</p>
+        <ul>
+          <li>换精简规则集，只保留常用域名分类。</li>
+          <li>关掉日志与流量统计，这两项在路由器上属于纯负担。</li>
+          <li>开一个 64 MB 的 swap 文件兜底，虽然慢但能避免进程被 OOM 杀掉。</li>
+        </ul>
+        <pre><code>dd if=/dev/zero of=/swapfile bs=1M count=64
+mkswap /swapfile && chmod 600 /swapfile
+swapon /swapfile
+echo "/swapfile swap swap defaults 0 0" &gt;&gt; /etc/fstab</code></pre>
+
+        <h2 id="s4">MTU：PPPoE 拨号的第一个坑</h2>
+        <p>PPPoE 拨号会把线路 MTU 从 1500 压到 1492。代理软件默认按 1500 处理时，就会出现「能开网页、下载大文件卡住」的经典症状——因为大包被分片后在某个节点被丢了。</p>
+        <p>处理办法是把客户端的出站 MTU 设到 1400 左右，留出封装余量。为什么不是 1492？因为上游还可能叠一层额外封装，刚好卡在 1492 会反复踩到同一颗雷。</p>
+        <pre><code># 查看当前接口 MTU
+ip link show pppoe-wan
+
+# 在插件配置里把出站 MTU 改成 1400，然后重启服务
+/etc/init.d/erwan restart</code></pre>
+
+        <h2 id="s5">DNS：劫持顺序决定成败</h2>
+        <p>OpenWrt 上默认的 DNS 链路是 <code>dnsmasq</code> 监听 53 端口，上游指向上游服务器。装了代理插件之后，链路会变成插件接管 53 端口再转给 dnsmasq。如果顺序错了，表现是「网页能打开但很慢」或「国内域名解析到境外」。</p>
+        <p>判断方法：在路由器上 <code>nslookup baidu.com 127.0.0.1</code>，看返回的 IP 是不是国内的地址段。不是的话，说明本应直连的域名被送去了远端解析，白白多绕一圈。</p>
+
+        <h2 id="s6">验收：三条命令确认真的在走代理</h2>
+        <pre><code># 1. 出口 IP 应该变成线路所在地区
+curl -s https://ipinfo.io/ip
+
+# 2. 国内站点应该返回国内 IP
+nslookup www.qq.com
+
+# 3. 服务状态与最近日志
+/etc/init.d/erwan status &amp;&amp; logread | grep -i erwan | tail -n 20</code></pre>
+        <p>三条都对上，才算配置完成。只是「能上网」不算，因为系统代理没生效的时候也能上网，只是没走中转而已。</p>
+      </div>
+      <div class="post-tags"><a href="../../articles/">软路由</a><a href="../../articles/">OpenWrt</a><a href="../../articles/">MTU</a><a href="../../articles/">DNS</a></div>
+      <div class="post-nav"><a href="../../guide/mobile/">← 上一篇：手机端配置</a><a href="../../articles/router-proxy-memory-mtu/">延伸阅读：内存与 MTU 的深坑 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>软路由方案同源中转，路由器装好之后全家设备共用一条出口。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card"><h3 style="font-size:15.5px">动手前提醒</h3><p style="font-size:13.6px">准备好第二台能上网的设备（手机热点也行），并提前备份固件配置。路由器配置失败的救场窗口只有一次。</p></div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

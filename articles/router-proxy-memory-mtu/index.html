@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑 - 尔湾云技术笔记</title>
+<meta name="description" content="路由器上跑代理和电脑上不是一回事。128 MB 的老路由为什么总在半夜崩、PPPoE 环境为什么要手动把出站 MTU 降到 1400、dnsmasq 与插件抢 53 端口的表现各是什么，附五条验收清单。">
+<meta name="keywords" content="OpenWrt 内存 OOM PPPoE MTU dnsmasq 并发连接 conntrack 软路由">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/articles/router-proxy-memory-mtu/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑 - 尔湾云技术笔记">
+<meta property="og:description" content="路由器上跑代理和电脑上不是一回事。128 MB 的老路由为什么总在半夜崩、PPPoE 环境为什么要手动把出站 MTU 降到 1400、dnsmasq 与插件抢 53 端口的表现各是什么，附五条验收清单。">
+<meta property="og:url" content="https://erwanyun.com.cn/articles/router-proxy-memory-mtu/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑 - 尔湾云技术笔记">
+<meta name="twitter:description" content="路由器上跑代理和电脑上不是一回事。128 MB 的老路由为什么总在半夜崩、PPPoE 环境为什么要手动把出站 MTU 降到 1400、dnsmasq 与插件抢 53 端口的表现各是什么，附五条验收清单。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/router-proxy-memory-mtu/#page", "url": "https://erwanyun.com.cn/articles/router-proxy-memory-mtu/", "name": "在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑 - 尔湾云技术笔记", "description": "路由器上跑代理和电脑上不是一回事。128 MB 的老路由为什么总在半夜崩、PPPoE 环境为什么要手动把出站 MTU 降到 1400、dnsmasq 与插件抢 53 端口的表现各是什么，附五条验收清单。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑", "description": "路由器上跑代理和电脑上不是一回事。128 MB 的老路由为什么总在半夜崩、PPPoE 环境为什么要手动把出站 MTU 降到 1400、dnsmasq 与插件抢 53 端口的表现各是什么，附五条验收清单。", "datePublished": "2026-11-13", "dateModified": "2026-11-18", "inLanguage": "zh-CN", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/router-proxy-memory-mtu/"}, "image": "https://erwanyun.com.cn/assets/og-cover.png", "author": {"@type": "Organization", "name": "尔湾云线路运维组", "url": "https://erwanyun.com.cn/about/"}, "publisher": {"@type": "Organization", "name": "尔湾云", "logo": {"@type": "ImageObject", "url": "https://erwanyun.com.cn/assets/icon-512.png"}}, "keywords": "OpenWrt 内存 OOM PPPoE MTU dnsmasq 并发连接 conntrack 软路由", "articleSection": "软路由", "wordCount": 2750, "proficiencyLevel": "Expert"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://erwanyun.com.cn/"}, {"@type": "ListItem", "position": 2, "name": "技术笔记", "item": "https://erwanyun.com.cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑", "item": "https://erwanyun.com.cn/articles/router-proxy-memory-mtu/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/">配置教程</a><a href="../../articles/" aria-current="page">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../articles/">技术笔记</a><em>/</em><span>在 OpenWrt 上跑代理：内存、…</span></nav>
+      <h1>在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑</h1>
+      <div class="post-meta"><span>2026-11-13</span><span>更新于 2026-11-18</span><span>约 10 分钟读完</span><span>软路由</span></div>
+      <div class="toc"><p>本文目录</p><ol><li><a href="#s1">内存：不是够用就行，是留多少余量</a></li><li><a href="#s2">MTU：PPPoE 环境下必须手动降</a></li><li><a href="#s3">DNS：劫持顺序决定成败</a></li><li><a href="#s4">还有一个隐形杀手：并发连接数</a></li><li><a href="#s5">验收清单</a></li></ol></div>
+      <div class="post-body">
+<p>路由器上跑代理和电脑上不是一回事。电脑上的软件坏了重装就行，路由器配错了全家断网，而你手里只有一部连着 Wi-Fi 却上不了网的手机。这篇挑三个最容易翻车的点：内存、MTU、DNS，全部来自我们自己踩过的坑。</p>
+
+<h2 id="s1">内存：不是够用就行，是留多少余量</h2>
+<p>先看一个具体数字。一台 128 MB 内存的老路由，装完系统后可用大约 60–70 MB。代理核心本体占用 15–25 MB，一套完整的分流规则解压后 20–40 MB，再加上 dnsmasq、LuCI、日志缓冲，很快见底。</p>
+
+<p>见底的表现很有意思：不是直接崩，而是「用一会儿开始报错，重启又好了」。这是因为内核的 OOM killer 在内存紧张时随机挑一个进程杀掉，被杀的可能不是代理进程，而是 dnsmasq——于是表现成「突然全部域名解析失败」。</p>
+
+<div class="tbl-wrap"><table class="data">
+  <thead><tr><th>空闲内存</th><th>能承受的设备数</th><th>必须做的动作</th></tr></thead>
+  <tbody>
+    <tr><td>低于 30 MB</td><td>不适用</td><td>换设备，或者别在路由器上跑</td></tr>
+    <tr><td>30–60 MB</td><td>1–2 台</td><td>精简规则、关日志、开 64 MB swap</td></tr>
+    <tr><td>60–150 MB</td><td>3–6 台</td><td>关日志统计即可</td></tr>
+    <tr><td>150 MB 以上</td><td>整屋</td><td>正常配置</td></tr>
+  </tbody>
+</table></div>
+
+<p>swap 能救命，但它不是内存。路由器的存储通常是 eMMC 或 U 盘，随机读写慢，swap 只用来避免 OOM，不能当作「多加内存」用。开了 swap 之后如果 <code>vmstat</code> 显示持续换页，那就是内存真的不够，该换设备了。</p>
+
+<h2 id="s2">MTU：PPPoE 环境下必须手动降</h2>
+<p>光猫桥接、路由器 PPPoE 拨号的家庭非常多。PPPoE 的 PPP 头占 8 字节，所以线路 MTU 是 1492。代理软件在出站方向上默认按 1500 处理，就会出现一个很典的症状：<b>小请求正常，大文件卡死</b>。</p>
+
+<p>原因是这样的：1500 字节的包经过 PPPoE 时必须拆成两片，其中一片带着 TCP 头。如果某一段路径上的设备对分片不友好（丢弃、限速或直接不重组），你会看到网页能开、测速能跑几十兆，但下载大文件停在某个百分比不动。</p>
+
+<pre><code># 查看接口实际 MTU
+ip link show pppoe-wan | grep mtu
+
+# 探测路径能通过的最大包（Windows）
+ping -f -l 1472 目标IP
+
+# Linux 下探测
+ping -M do -s 1472 目标IP</code></pre>
+
+<p>1472 是 1500 减去 20 字节 IP 头与 8 字节 ICMP 头。如果这个包被丢弃，逐步减到 1464（对应 PPPoE 的 1492），仍然不通就继续减。最后按「能通过的最大值 + 28 - 92」算出客户端出站 MTU，通常落在 1380–1420 之间，我们一般直接建议 1400。</p>
+
+<h2 id="s3">DNS：劫持顺序决定成败</h2>
+<p>OpenWrt 上默认的 DNS 链路是：LAN 设备 → dnsmasq（53 端口）→ 上游服务器。装了代理插件之后，链路要变成：LAN 设备 → 插件（53 端口）→ 按规则决定本地或远端 → dnsmasq 或上游。</p>
+
+<p>顺序错的表现有三种，各不相同：</p>
+<ul>
+  <li><b>网页能开但很慢：</b>本应直连的国内域名被送去了远端解析，多绕一圈。</li>
+  <li><b>部分域名解析失败：</b>插件与 dnsmasq 抢 53 端口，其中一个起不来。</li>
+  <li><b>解析结果指向奇怪 IP：</b>分流规则把 CDN 域名送错了解析位置。</li>
+</ul>
+
+<p>排查就一条命令：</p>
+<pre><code>nslookup www.qq.com 127.0.0.1</code></pre>
+<p>看返回的 IP 是不是国内的地址段。如果拿到的是境外 CDN 的地址，说明国内域名走了远端解析，需要检查规则集里 <code>geosite:cn</code> 对应的解析策略。</p>
+
+<h2 id="s4">还有一个隐形杀手：并发连接数</h2>
+<p>很多家用路由的 NAT 表上限是 16384 条。一台设备开个下载器、几个网页、几个后台应用，很容易吃到几千条。十六台设备一起用的时候直接触顶，表现是「新连接建立失败、已有连接正常」。</p>
+<p>查看当前连接数：</p>
+<pre><code>cat /proc/sys/net/netfilter/nf_conntrack_count
+cat /proc/sys/net/netfilter/nf_conntrack_max</code></pre>
+<p>如果两者接近，要么提高上限（<code>sysctl -w net.netfilter.nf_conntrack_max=65536</code>，需要内存支撑），要么关掉一些后台应用。这不是代理的问题，但没有代理的时候往往不会触顶，因为代理会让每条连接多占一条本地连接。</p>
+
+<h2 id="s5">验收清单</h2>
+<ol>
+  <li>空闲内存大于 40 MB，swap 使用率接近 0。</li>
+  <li>接口 MTU 与客户端出站 MTU 匹配（PPPoE 环境出站 1400）。</li>
+  <li><code>nslookup 国内域名 127.0.0.1</code> 返回国内 IP。</li>
+  <li>并发连接数不超过上限的 60%。</li>
+  <li><code>curl -s https://ipinfo.io/ip</code> 返回的是线路所在地区的 IP。</li>
+</ol>
+<p>五条全过，就是一台健康的路由器。少任何一条，都别急着怪线路。</p>
+      </div>
+      <div class="post-tags"><a href="../../articles/">OpenWrt</a><a href="../../articles/">软路由</a><a href="../../articles/">MTU</a><a href="../../articles/">DNS</a><a href="../../articles/">内存</a></div>
+      <div class="post-nav"><a href="../../articles/clash-subscription-anatomy/">← 上一篇：一份 Clash 订阅里到底有什么，逐段拆开看</a><a href="../../articles/streaming-bandwidth-math/">下一篇：4K 到底要多少带宽：把数字算清楚再买套餐 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>四个入口分开跑，一份订阅覆盖 Windows / macOS / 安卓 / iOS / 软路由。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card">
+        <h3 style="font-size:15.5px">关于这些文章</h3>
+        <p style="font-size:13.6px">写的人就是值守线路的那几个人。数据来自入口机探测记录与工单复现，能贴的都贴了，涉及用户隐私的部分做了脱敏。</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

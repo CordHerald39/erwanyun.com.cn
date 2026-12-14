@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>订阅为什么每小时更新一次：增量下发与客户端状态机 - 尔湾云技术笔记</title>
+<meta name="description" content="订阅不是每小时都有变化，但必须每小时确认一次。本文讲清服务端生成的三个约束、四类下发触发条件、客户端处理拉取失败的四种策略，以及订阅链接泄露后的处置方式。">
+<meta name="keywords" content="订阅更新 版本号 304 增量下发 状态机 token 重置 时区">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/articles/subscription-update-model/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="订阅为什么每小时更新一次：增量下发与客户端状态机 - 尔湾云技术笔记">
+<meta property="og:description" content="订阅不是每小时都有变化，但必须每小时确认一次。本文讲清服务端生成的三个约束、四类下发触发条件、客户端处理拉取失败的四种策略，以及订阅链接泄露后的处置方式。">
+<meta property="og:url" content="https://erwanyun.com.cn/articles/subscription-update-model/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="订阅为什么每小时更新一次：增量下发与客户端状态机 - 尔湾云技术笔记">
+<meta name="twitter:description" content="订阅不是每小时都有变化，但必须每小时确认一次。本文讲清服务端生成的三个约束、四类下发触发条件、客户端处理拉取失败的四种策略，以及订阅链接泄露后的处置方式。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/subscription-update-model/#page", "url": "https://erwanyun.com.cn/articles/subscription-update-model/", "name": "订阅为什么每小时更新一次：增量下发与客户端状态机 - 尔湾云技术笔记", "description": "订阅不是每小时都有变化，但必须每小时确认一次。本文讲清服务端生成的三个约束、四类下发触发条件、客户端处理拉取失败的四种策略，以及订阅链接泄露后的处置方式。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "订阅为什么每小时更新一次：增量下发与客户端状态机", "description": "订阅不是每小时都有变化，但必须每小时确认一次。本文讲清服务端生成的三个约束、四类下发触发条件、客户端处理拉取失败的四种策略，以及订阅链接泄露后的处置方式。", "datePublished": "2026-09-25", "dateModified": "2026-10-12", "inLanguage": "zh-CN", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/subscription-update-model/"}, "image": "https://erwanyun.com.cn/assets/og-cover.png", "author": {"@type": "Organization", "name": "尔湾云线路运维组", "url": "https://erwanyun.com.cn/about/"}, "publisher": {"@type": "Organization", "name": "尔湾云", "logo": {"@type": "ImageObject", "url": "https://erwanyun.com.cn/assets/icon-512.png"}}, "keywords": "订阅更新 版本号 304 增量下发 状态机 token 重置 时区", "articleSection": "订阅", "wordCount": 2500, "proficiencyLevel": "Expert"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://erwanyun.com.cn/"}, {"@type": "ListItem", "position": 2, "name": "技术笔记", "item": "https://erwanyun.com.cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "订阅为什么每小时更新一次：增量下发与客户端状态机", "item": "https://erwanyun.com.cn/articles/subscription-update-model/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/">配置教程</a><a href="../../articles/" aria-current="page">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../articles/">技术笔记</a><em>/</em><span>订阅为什么每小时更新一次：增量下发与…</span></nav>
+      <h1>订阅为什么每小时更新一次：增量下发与客户端状态机</h1>
+      <div class="post-meta"><span>2026-09-25</span><span>更新于 2026-10-12</span><span>约 10 分钟读完</span><span>订阅</span></div>
+      <div class="toc"><p>本文目录</p><ol><li><a href="#s1">服务端生成：为什么不给全量</a></li><li><a href="#s2">变更检测：什么时候需要重新下发</a></li><li><a href="#s3">客户端状态机：拉取失败的四种处理</a></li><li><a href="#s4">为什么不是实时推送</a></li><li><a href="#s5">订阅链接泄了怎么办</a></li><li><a href="#s6">一个容易被忽略的细节：时区</a></li></ol></div>
+      <div class="post-body">
+<p>很多人问：既然节点不变，为什么要每小时拉一次订阅？答案不在「节点变不变」，而在「配置需要跟上什么」。这篇讲订阅这台机器的三个部件：服务端生成、变更检测、客户端状态机。</p>
+
+<h2 id="s1">服务端生成：为什么不给全量</h2>
+<p>订阅服务端拿到的是一组「这条线路有哪些节点、用什么协议、走哪个 IP」的数据，然后按客户端类型渲染成 yaml。渲染时有三个约束：</p>
+<ul>
+  <li><b>只给这个套餐有权限的线路。</b>轻量版只看到三条，标准版看到二十八条。</li>
+  <li><b>按客户端类型裁剪字段。</b>不同客户端支持的字段不同，塞进不认识的字段会导致整份配置解析失败。</li>
+  <li><b>按地区与延迟排序。</b>列表顺序影响用户的第一选择。</li>
+</ul>
+<p>这三条决定了「同一个人在不同客户端上看到的节点数可能不一样」，也让「直接复制别人的订阅」变得没有意义——权限不同，内容就不同。</p>
+
+<h2 id="s2">变更检测：什么时候需要重新下发</h2>
+<p>「每小时更新」并不等于「每小时都有变化」。真正的下发触发条件有四类：</p>
+<ol>
+  <li><b>节点增删。</b>新增线路、下线故障线路。</li>
+  <li><b>节点参数变更。</b>换了协议、换了端口、换了加密方式。</li>
+  <li><b>规则集变更。</b>直连列表调整、分流策略调整。</li>
+  <li><b>套餐状态变更。</b>升级、续费、流量用尽后的降级策略切换。</li>
+</ol>
+<p>我们的做法是：客户端每次请求时携带上一次拿到的版本号，服务端比对版本，一致就返回 304，不一致才返回完整配置。这样既保证了及时性，也不至于每次都传几十 KB。</p>
+
+<h2 id="s3">客户端状态机：拉取失败的四种处理</h2>
+<p>拉取失败是常态，关键在于失败之后怎么办。客户端的处理分四种情况：</p>
+<div class="tbl-wrap"><table class="data">
+  <thead><tr><th>失败类型</th><th>表现</th><th>客户端行为</th></tr></thead>
+  <tbody>
+    <tr><td>网络不通</td><td>超时或 DNS 失败</td><td>保留旧配置，下个周期重试</td></tr>
+    <tr><td>鉴权失败（401）</td><td>订阅 token 失效</td><td>停止自动拉取，提示用户重新导入</td></tr>
+    <tr><td>服务端错误（5xx）</td><td>生成失败</td><td>保留旧配置，重试间隔退避到 30 分钟</td></tr>
+    <tr><td>内容非法</td><td>yaml 解析失败</td><td>拒绝替换，保留旧配置并写日志</td></tr>
+  </tbody>
+</table></div>
+<p>第四条最容易被做错：有客户端会「先删旧再写新」，一旦新配置有问题，用户就变成完全没节点。正确的顺序是「先解析新配置，成功后再原子替换」。</p>
+
+<h2 id="s4">为什么不是实时推送</h2>
+<p>技术上可以做长连接推送，但代价不小：客户端需要维持一个常驻连接，移动端尤其耗电；服务端需要为每个在线用户维持会话；断线重连期间的消息可能丢失。相比之下，「按周期拉 + 版本号比对」的实现简单、容错好，对一个配置型数据来说完全够用。</p>
+<p>例外是「紧急下线某条线路」。这种情况下等一小时太久，所以我们在服务端保留了强制下发的通道，客户端在收到 401 或特殊响应头时会立刻重试一次。</p>
+
+<h2 id="s5">订阅链接泄了怎么办</h2>
+<p>订阅链接本质上是一个带 token 的 URL，谁拿到都能用。所以有三件事必须做到：</p>
+<ul>
+  <li><b>数据库里存哈希，不存明文。</b>即使库被拖走，也无法反推出链接。</li>
+  <li><b>提供一键重置。</b>重置后旧链接立刻失效，新链接可用。</li>
+  <li><b>记录拉取来源。</b>同一链接短时间来自多个省份时，触发降速与提醒。</li>
+</ul>
+<p>用户侧的建议只有一条：不要把订阅链接贴进群聊、论坛、或者公开的配置文件仓库。我们见过最多的泄露方式，是别人把配置文件截图发到技术群里，链接就印在上面。</p>
+
+<h2 id="s6">一个容易被忽略的细节：时区</h2>
+<p>订阅里如果带了「每日流量重置」或者定时任务，时区必须写明。我们统一用北京时间，并且在配置里显式声明，避免客户端按本地时区推算导致提前或延后一小时。这类差异在跨时区使用时会被用户当成「流量算错了」。</p>
+<p>同样地，到期时间的显示也统一用北京时间，并在用户中心页面上标注出来。</p>
+      </div>
+      <div class="post-tags"><a href="../../articles/">订阅</a><a href="../../articles/">版本号</a><a href="../../articles/">状态机</a><a href="../../articles/">安全</a></div>
+      <div class="post-nav"><a href="../../articles/cdn-edge-and-origin/">← 上一篇：为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度</a><a href="../../articles/routes-around-internet-exit/">下一篇：线路为什么绕：一次从家宽到海外机房的路径拆解 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>四个入口分开跑，一份订阅覆盖 Windows / macOS / 安卓 / iOS / 软路由。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card">
+        <h3 style="font-size:15.5px">关于这些文章</h3>
+        <p style="font-size:13.6px">写的人就是值守线路的那几个人。数据来自入口机探测记录与工单复现，能贴的都贴了，涉及用户隐私的部分做了脱敏。</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

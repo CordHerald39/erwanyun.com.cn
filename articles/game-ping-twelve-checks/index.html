@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>联机游戏掉线的十二项自查，从最容易的做起 - 尔湾云技术笔记</title>
+<meta name="description" content="游戏跳 ping、进房间失败、语音断续，八成不是加速器的问题。这份清单按改动成本由低到高排了十二项，前四项五分钟能做完，附三窗口对照表用来判断问题到底在谁身上。">
+<meta name="keywords" content="游戏延迟 跳ping UDP TUN 三窗口 丢包 抖动">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/articles/game-ping-twelve-checks/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="联机游戏掉线的十二项自查，从最容易的做起 - 尔湾云技术笔记">
+<meta property="og:description" content="游戏跳 ping、进房间失败、语音断续，八成不是加速器的问题。这份清单按改动成本由低到高排了十二项，前四项五分钟能做完，附三窗口对照表用来判断问题到底在谁身上。">
+<meta property="og:url" content="https://erwanyun.com.cn/articles/game-ping-twelve-checks/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="联机游戏掉线的十二项自查，从最容易的做起 - 尔湾云技术笔记">
+<meta name="twitter:description" content="游戏跳 ping、进房间失败、语音断续，八成不是加速器的问题。这份清单按改动成本由低到高排了十二项，前四项五分钟能做完，附三窗口对照表用来判断问题到底在谁身上。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/game-ping-twelve-checks/#page", "url": "https://erwanyun.com.cn/articles/game-ping-twelve-checks/", "name": "联机游戏掉线的十二项自查，从最容易的做起 - 尔湾云技术笔记", "description": "游戏跳 ping、进房间失败、语音断续，八成不是加速器的问题。这份清单按改动成本由低到高排了十二项，前四项五分钟能做完，附三窗口对照表用来判断问题到底在谁身上。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "联机游戏掉线的十二项自查，从最容易的做起", "description": "游戏跳 ping、进房间失败、语音断续，八成不是加速器的问题。这份清单按改动成本由低到高排了十二项，前四项五分钟能做完，附三窗口对照表用来判断问题到底在谁身上。", "datePublished": "2026-10-16", "dateModified": "2026-10-22", "inLanguage": "zh-CN", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/game-ping-twelve-checks/"}, "image": "https://erwanyun.com.cn/assets/og-cover.png", "author": {"@type": "Organization", "name": "尔湾云线路运维组", "url": "https://erwanyun.com.cn/about/"}, "publisher": {"@type": "Organization", "name": "尔湾云", "logo": {"@type": "ImageObject", "url": "https://erwanyun.com.cn/assets/icon-512.png"}}, "keywords": "游戏延迟 跳ping UDP TUN 三窗口 丢包 抖动", "articleSection": "游戏", "wordCount": 2450, "proficiencyLevel": "Expert"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://erwanyun.com.cn/"}, {"@type": "ListItem", "position": 2, "name": "技术笔记", "item": "https://erwanyun.com.cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "联机游戏掉线的十二项自查，从最容易的做起", "item": "https://erwanyun.com.cn/articles/game-ping-twelve-checks/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/">配置教程</a><a href="../../articles/" aria-current="page">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../articles/">技术笔记</a><em>/</em><span>联机游戏掉线的十二项自查，从最容易的…</span></nav>
+      <h1>联机游戏掉线的十二项自查，从最容易的做起</h1>
+      <div class="post-meta"><span>2026-10-16</span><span>更新于 2026-10-22</span><span>约 10 分钟读完</span><span>游戏</span></div>
+      <div class="toc"><p>本文目录</p><ol><li><a href="#s1">第一组：五分钟能做完（成本最低）</a></li><li><a href="#s2">第二组：十分钟，需要改设置</a></li><li><a href="#s3">第三组：半小时，动路由器</a></li><li><a href="#s4">第四组：一项，但最容易被忽略</a></li><li><a href="#s5">三窗口对照表：判断问题在谁身上</a></li><li><a href="#s6">关于 ping 的两个常见误读</a></li><li><a href="#s7">如果最后发现是我们这边</a></li></ol></div>
+      <div class="post-body">
+<p>游戏跳 ping、进房间失败、语音断续，八成不是加速器的问题。这份清单按改动成本由低到高排了十二项，前四项五分钟能做完。做完之后如果你能填出最后那张对照表，基本就能判断问题到底在谁身上。</p>
+
+<h2 id="s1">第一组：五分钟能做完（成本最低）</h2>
+<ol>
+  <li><b>换一条同地区线路。</b>如果换完立刻正常，就是那条线路的上游问题，去监测页确认即可。</li>
+  <li><b>关掉后台下载。</b>系统更新、云盘同步、手机备份都会在后台拉满上行，而上行往往比下行更早饱和。</li>
+  <li><b>把 Wi-Fi 换成有线。</b>不是为了更快，是为了更稳。Wi-Fi 的重传对游戏体感影响极大，而测速工具看不出来。</li>
+  <li><b>确认走的是 UDP。</b>客户端里那条线路的 UDP 开关必须打开，否则「能进游戏大厅但进不了对局」是常态。</li>
+</ol>
+
+<h2 id="s2">第二组：十分钟，需要改设置</h2>
+<ol start="5">
+  <li><b>确认是 TUN 而不是系统代理。</b>很多游戏客户端不读系统代理，只有 TUN 才能接管它的全部流量。</li>
+  <li><b>测试两条不同上游的线路。</b>电信、联通、移动三网的绕行路径不同，换一个网段有时比换一个地区有效。</li>
+  <li><b>关闭「自动选择最快节点」。</b>自动测速会导致线路几秒一跳，每一跳都会踢掉当前对局。</li>
+  <li><b>把 DNS 解析结果固定下来。</b>有的游戏每次启动都解析一次服务器域名，解析落到远处会额外增加一次首包延迟。</li>
+</ol>
+
+<h2 id="s3">第三组：半小时，动路由器</h2>
+<ol start="9">
+  <li><b>把 MTU 降到 1400。</b>PPPoE 环境下这一步能解决相当一部分「大包丢失导致的卡顿」。</li>
+  <li><b>打开硬件 NAT / Flow Offload。</b>低端路由的软件转发在并发高时会成为瓶颈，打开硬件加速能显著降低延迟抖动。</li>
+  <li><b>把路由器换成能扛的。</b>如果你已经在百元级路由上跑整屋代理，CPU 就是天花板。换成带硬件转发的中端机或软路由。</li>
+</ol>
+
+<h2 id="s4">第四组：一项，但最容易被忽略</h2>
+<ol start="12">
+  <li><b>确认游戏服务器本身的状态。</b>很多「跳 ping」是服务器侧的。去官方状态页或社区看一眼，五分钟能省掉两小时的折腾。</li>
+</ol>
+
+<h2 id="s5">三窗口对照表：判断问题在谁身上</h2>
+<p>做完上面十二项还是有问题，就开三个窗口同时跑命令，把结果填进这张表。判断规则写在表下面。</p>
+<div class="tbl-wrap"><table class="data">
+  <thead><tr><th>窗口</th><th>目标</th><th>关注什么</th><th>你的结果</th></tr></thead>
+  <tbody>
+    <tr><td>A</td><td>本地网关（如 192.168.1.1）</td><td>丢包、抖动</td><td>___</td></tr>
+    <tr><td>B</td><td>入口机 IP</td><td>丢包、延迟变化</td><td>___</td></tr>
+    <tr><td>C</td><td>游戏服务器 IP</td><td>丢包、延迟绝对值</td><td>___</td></tr>
+  </tbody>
+</table></div>
+<p>判断规则：</p>
+<ul>
+  <li><b>A 有丢包：</b>问题在内网或 Wi-Fi。先换有线，再查路由器。</li>
+  <li><b>A 正常、B 有丢包：</b>家宽到入口这一段有问题。换入口或改 MTU。</li>
+  <li><b>A、B 正常、C 有丢包：</b>入口到游戏服务器这一段有问题。换落地线路或换地区。</li>
+  <li><b>三个都正常但游戏还卡：</b>问题在游戏客户端或服务器，跟网络路径无关。</li>
+</ul>
+
+<h2 id="s6">关于 ping 的两个常见误读</h2>
+<p>第一，ping 值不是游戏延迟。游戏延迟包含服务器侧的处理与帧同步，通常比 ping 高 10–30 ms。用 ping 判断趋势可以，用它判断「能不能打」不行。</p>
+<p>第二，跳 ping 不等于平均延迟高。一次 300 ms 的尖峰远比稳定 80 ms 更影响体验。看数据要看<b>抖动</b>，也就是最大值与中位数的差。很多工具只给平均值，那个数字藏住了问题。</p>
+
+<h2 id="s7">如果最后发现是我们这边</h2>
+<p>把三窗口的结果和线路编号一起发进工单。有这三行数据，我们能在探针记录里直接对上时间点，通常一次沟通就能给出结论。反过来，只写「很卡」，双方都得靠猜。</p>
+      </div>
+      <div class="post-tags"><a href="../../articles/">游戏</a><a href="../../articles/">延迟</a><a href="../../articles/">UDP</a><a href="../../articles/">自查清单</a></div>
+      <div class="post-nav"><a href="../../articles/sla-and-maintenance/">← 上一篇：我们怎么把可用率做到 99.9%：一次计划内维护的完整流程</a><a href="../../articles/cdn-edge-and-origin/">下一篇：为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>四个入口分开跑，一份订阅覆盖 Windows / macOS / 安卓 / iOS / 软路由。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card">
+        <h3 style="font-size:15.5px">关于这些文章</h3>
+        <p style="font-size:13.6px">写的人就是值守线路的那几个人。数据来自入口机探测记录与工单复现，能贴的都贴了，涉及用户隐私的部分做了脱敏。</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

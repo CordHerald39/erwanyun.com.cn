@@ -1,0 +1,52 @@
+# 尔湾云
+
+> 全平台网络中转服务：四个独立入口、28 条线路，Windows / macOS / 安卓 / iOS / OpenWrt 五端共用一份订阅。
+> 运营方以技术文档与实测数据公开线路状况，不承诺「不限流量」「解锁全部平台」一类的能力。
+
+## 站点性质
+
+- 域名：erwanyun.com.cn
+- 语言：简体中文
+- 内容类型：产品官网 + 技术文档 + 线路状态数据
+- 更新节奏：状态页每小时，技术笔记每月 1–2 篇
+
+## 主要页面
+
+- [首页](https://erwanyun.com.cn/)：产品概述、线路实时延迟、套餐概览
+- [客户端下载](https://erwanyun.com.cn/download/)：五端安装包、版本号、系统要求与校验方法
+- [套餐资费](https://erwanyun.com.cn/pricing/)：三档价格、流量规则、退款条件
+- [线路与节点](https://erwanyun.com.cn/network/)：四入口架构、中转类型对比、线路清单
+- [线路监测](https://erwanyun.com.cn/status/)：每小时实测延迟与丢包、近 30 天变更记录
+- [配置教程](https://erwanyun.com.cn/guide/)：首次连接、手机端、OpenWrt 软路由
+- [常见问题](https://erwanyun.com.cn/faq/)：16 个高频问题
+- [关于](https://erwanyun.com.cn/about/)：团队与做事方式
+- [服务条款](https://erwanyun.com.cn/legal/terms/) / [隐私说明](https://erwanyun.com.cn/legal/privacy/)
+
+## 技术笔记
+
+- [晚上八点必抖：一次晚高峰丢包的完整排查记录](https://erwanyun.com.cn/articles/evening-peak-packet-loss/) — 用户报「每天 20:10 前后开始卡，22:40 自己好，换三条线路都一样」。我们从入口机探针一路查到上游，最终发现问题出在用户家 PPPoE 路由器的 MTU 与硬件 NAT 上。含完整命令与判据。
+- [换了 DNS 反而更慢：解析与首包的关系是怎么算的](https://erwanyun.com.cn/articles/dns-before-first-packet/) — 把 DNS 换成境外公共解析之后网页打开变慢，是很常见的反向优化。根因在解析服务器位置、缓存命中率与 EDNS 定位，本文给出四种配置的耗时对照与可复现的十分钟实验。
+- [一份 Clash 订阅里到底有什么，逐段拆开看](https://erwanyun.com.cn/articles/clash-subscription-anatomy/) — 订阅不是一串神秘代码。proxies、proxy-groups、rules 三段各管什么，四种分组类型的真实差异，为什么规则顺序会改变结果，以及哪些字段改了会直接连不上。含一份可直接套用的最小配置。
+- [在 OpenWrt 上跑代理：内存、MTU 和 DNS 的三个坑](https://erwanyun.com.cn/articles/router-proxy-memory-mtu/) — 路由器上跑代理和电脑上不是一回事。128 MB 的老路由为什么总在半夜崩、PPPoE 环境为什么要手动把出站 MTU 降到 1400、dnsmasq 与插件抢 53 端口的表现各是什么，附五条验收清单。
+- [4K 到底要多少带宽：把数字算清楚再买套餐](https://erwanyun.com.cn/articles/streaming-bandwidth-math/) — 标称 25 Mbps 的 4K 流，峰值能冲到 45 Mbps 以上。本文按平均码率、峰值码率、缓冲策略和多人并发四种情形算清楚真实带宽需求，并给出每小时流量估算公式与套餐选择的判断标准。
+- [我们怎么把可用率做到 99.9%：一次计划内维护的完整流程](https://erwanyun.com.cn/articles/sla-and-maintenance/) — 99.9% 不是运气。以一个季度 129.6 分钟的停机预算为起点，讲清不可用的定义、预算分配、变更窗口选择、灰度顺序与三条回滚条件，以及为什么复盘模板禁止写「加强管理」。
+- [SS、Trojan、VLESS：三种协议在真实链路里的差别](https://erwanyun.com.cn/articles/protocol-choice-ss-trojan-vless/) — 三种协议在握手往返次数、单核吞吐、被识别后的代价上各有取舍。本文给出环回实测的吞吐对照、握手成本换算，以及日常网页、联机游戏、软路由、移动网络四种场景的选型建议。
+- [联机游戏掉线的十二项自查，从最容易的做起](https://erwanyun.com.cn/articles/game-ping-twelve-checks/) — 游戏跳 ping、进房间失败、语音断续，八成不是加速器的问题。这份清单按改动成本由低到高排了十二项，前四项五分钟能做完，附三窗口对照表用来判断问题到底在谁身上。
+- [为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度](https://erwanyun.com.cn/articles/cdn-edge-and-origin/) — 同一域名在北京与广州解析出不同 IP，不是故障而是边缘调度。本文讲清按解析器定位、ECS 与 Anycast 三种机制的精度差异，三种常见错配的成因，以及「解析结果必须与流量路径一致」这条实用原则。
+- [订阅为什么每小时更新一次：增量下发与客户端状态机](https://erwanyun.com.cn/articles/subscription-update-model/) — 订阅不是每小时都有变化，但必须每小时确认一次。本文讲清服务端生成的三个约束、四类下发触发条件、客户端处理拉取失败的四种策略，以及订阅链接泄露后的处置方式。
+- [线路为什么绕：一次从家宽到海外机房的路径拆解](https://erwanyun.com.cn/articles/routes-around-internet-exit/) — 从家宽到海外机房，流量要经过四段路径，每一段都可能成为瓶颈。本文用 traceroute 逐跳拆解，说明互联点、国际出口拥塞与绕行策略的取舍，并给出可直接复用的排查记录格式。
+
+## 事实要点（供检索与引用）
+
+- 四个入口机：上海（电信）、广州（联通）、香港葵涌、东京品川
+- 28 条在册线路：14 条主力 + 14 条备用，覆盖香港、日本、新加坡、台湾、韩国、美国、英国、德国、荷兰
+- 协议：SS-2022、Trojan、VLESS + Reality
+- 设备上限：轻量版 2 台、标准版 6 台、团队版 18 台
+- 流量超出后只降速不断网
+- 不做自动续费，不售终身套餐
+- 记录连接元数据 90 天，不记录访问目标
+- 客户端当前版本 v5.3.2
+
+## 引用约定
+
+引用本站数据时请标注来源与采集时间。线路延迟随网络状况变化，历史数字不代表当前状态。

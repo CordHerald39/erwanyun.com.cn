@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>晚上八点必抖：一次晚高峰丢包的完整排查记录 - 尔湾云技术笔记</title>
+<meta name="description" content="用户报「每天 20:10 前后开始卡，22:40 自己好，换三条线路都一样」。我们从入口机探针一路查到上游，最终发现问题出在用户家 PPPoE 路由器的 MTU 与硬件 NAT 上。含完整命令与判据。">
+<meta name="keywords" content="晚高峰 丢包 排查 PPPoE MTU 硬件NAT 抖动 线路诊断">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/articles/evening-peak-packet-loss/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="晚上八点必抖：一次晚高峰丢包的完整排查记录 - 尔湾云技术笔记">
+<meta property="og:description" content="用户报「每天 20:10 前后开始卡，22:40 自己好，换三条线路都一样」。我们从入口机探针一路查到上游，最终发现问题出在用户家 PPPoE 路由器的 MTU 与硬件 NAT 上。含完整命令与判据。">
+<meta property="og:url" content="https://erwanyun.com.cn/articles/evening-peak-packet-loss/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="晚上八点必抖：一次晚高峰丢包的完整排查记录 - 尔湾云技术笔记">
+<meta name="twitter:description" content="用户报「每天 20:10 前后开始卡，22:40 自己好，换三条线路都一样」。我们从入口机探针一路查到上游，最终发现问题出在用户家 PPPoE 路由器的 MTU 与硬件 NAT 上。含完整命令与判据。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/evening-peak-packet-loss/#page", "url": "https://erwanyun.com.cn/articles/evening-peak-packet-loss/", "name": "晚上八点必抖：一次晚高峰丢包的完整排查记录 - 尔湾云技术笔记", "description": "用户报「每天 20:10 前后开始卡，22:40 自己好，换三条线路都一样」。我们从入口机探针一路查到上游，最终发现问题出在用户家 PPPoE 路由器的 MTU 与硬件 NAT 上。含完整命令与判据。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "晚上八点必抖：一次晚高峰丢包的完整排查记录", "description": "用户报「每天 20:10 前后开始卡，22:40 自己好，换三条线路都一样」。我们从入口机探针一路查到上游，最终发现问题出在用户家 PPPoE 路由器的 MTU 与硬件 NAT 上。含完整命令与判据。", "datePublished": "2026-12-04", "dateModified": "2026-12-06", "inLanguage": "zh-CN", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/evening-peak-packet-loss/"}, "image": "https://erwanyun.com.cn/assets/og-cover.png", "author": {"@type": "Organization", "name": "尔湾云线路运维组", "url": "https://erwanyun.com.cn/about/"}, "publisher": {"@type": "Organization", "name": "尔湾云", "logo": {"@type": "ImageObject", "url": "https://erwanyun.com.cn/assets/icon-512.png"}}, "keywords": "晚高峰 丢包 排查 PPPoE MTU 硬件NAT 抖动 线路诊断", "articleSection": "排查实录", "wordCount": 3100, "proficiencyLevel": "Expert"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://erwanyun.com.cn/"}, {"@type": "ListItem", "position": 2, "name": "技术笔记", "item": "https://erwanyun.com.cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "晚上八点必抖：一次晚高峰丢包的完整排查记录", "item": "https://erwanyun.com.cn/articles/evening-peak-packet-loss/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/">配置教程</a><a href="../../articles/" aria-current="page">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../articles/">技术笔记</a><em>/</em><span>晚上八点必抖：一次晚高峰丢包的完整排…</span></nav>
+      <h1>晚上八点必抖：一次晚高峰丢包的完整排查记录</h1>
+      <div class="post-meta"><span>2026-12-04</span><span>更新于 2026-12-06</span><span>约 9 分钟读完</span><span>排查实录</span></div>
+      <div class="toc"><p>本文目录</p><ol><li><a href="#s1">第一步：先确认是丢包还是带宽</a></li><li><a href="#s2">第二步：把入口机的探测数据拉出来</a></li><li><a href="#s3">第三步：可疑点收敛到 PPPoE</a></li><li><a href="#s4">第四步：验证与修复</a></li><li><a href="#s5">这次排查留下的三条经验</a></li><li><a href="#s6">顺带说说另一个常见误判</a></li></ol></div>
+      <div class="post-body">
+<p>这张工单是 11 月 19 日晚上九点进来的，用户写得很详细：「每天 20:10 以后开始卡，视频要缓冲，游戏跳 ping 到 300，22:40 左右又自己好了。白天完全正常，换了三条线路都一样。」</p>
+
+<p>「换三条线路都一样」这句话是关键信息。它基本排除了单条中转的问题，把嫌疑范围缩到两个地方：用户本地出口，或者我们四条入口共同的上游。后者如果真有问题，那晚的工单不会只有这一张。</p>
+
+<p>下面按当时的实际操作顺序写，包括走过的弯路。</p>
+
+<h2 id="s1">第一步：先确认是丢包还是带宽</h2>
+<p>很多人把「卡」笼统归成「慢」，但这两件事的排查路子完全不同。丢包是数据在某个节点被扔掉，表现为卡顿、重传、跳 ping；带宽不足是数据能到但来得慢，表现为持续的低速、缓冲条慢慢爬。让用户在高峰期跑三条命令：</p>
+
+<pre><code># 1. 到本地网关，判断是不是内网或 Wi-Fi 的问题
+ping -n 100 192.168.1.1
+
+# 2. 到入口机，判断家宽到入口这一段
+ping -n 100 入口机IP
+
+# 3. 到落地节点，判断整条链路
+ping -n 100 落地IP</code></pre>
+
+<p>结果很干净：网关 0% 丢包、0.4 ms；入口机 2.8% 丢包、延迟从 12 ms 涨到 90 ms 且抖动极大；落地 4.1% 丢包。也就是说问题落在「家宽到入口」这一段，不在我们内部。注意这里延迟的绝对值不高，但<b>抖动</b>很夸张——同一份数据里，抖动比延迟更能说明问题。</p>
+
+<h2 id="s2">第二步：把入口机的探测数据拉出来</h2>
+<p>我们的入口机对每个会话记两组数据：ICMP 往返与 TCP 握手成功率。调出这个用户的记录，同一天白天的 TCP 握手成功率是 99.6%，20:00 之后掉到 91%，而同一台入口机上其他 40 多个会话同期都在 99% 以上。</p>
+
+<p>这组对比排除掉了两个可能：不是入口机整体过载（其他会话正常），也不是入口的上游坏了（否则不会只影响一个会话）。嫌疑收窄到「这个用户到我们入口机之间的路径」。</p>
+
+<blockquote><p>这里有个经验：同一个入口机上，如果只有个别会话在高峰期劣化，八成问题在用户侧；如果所有会话同时劣化，才轮到查入口或上游。这个判据能省掉一半的往返沟通。</p></blockquote>
+
+<h2 id="s3">第三步：可疑点收敛到 PPPoE</h2>
+<p>接下来问了三件事，答案基本把方向定死了：</p>
+<ul>
+  <li>光猫是桥接吗？路由器自己拨号吗？——是，路由器 PPPoE 拨号。</li>
+  <li>晚高峰家里有几台设备在用？——两台手机刷短视频，一台电视在看 4K。</li>
+  <li>路由器什么型号、什么配置？——某品牌入门款，内存 128 MB。</li>
+</ul>
+
+<p>PPPoE 拨号会把线路 MTU 从 1500 压到 1492，而客户端默认按 1500 发包。理论上系统会做 MSS clamping 自动处理，但低端路由的 NAT 会话表小、CPU 弱，晚高峰并发一上来，分片与重组的开销直接把它压垮。用户看到的现象正好是「白天没事，晚上卡」——白天并发低，处理得过来。</p>
+
+<h2 id="s4">第四步：验证与修复</h2>
+<p>我们先让用户把客户端的出站 MTU 从 1500 改成 1400，当晚就试：21:00 到 22:30 之间丢包从 2.8% 降到 0.3%，游戏 ping 从 300 回到 60 左右。第二天再让他把路由器的硬件 NAT 打开（部分型号叫「硬件加速」或「Flow Offload」），丢包彻底归零。</p>
+
+<div class="note"><b>为什么是 1400 而不是 1492？</b>留 92 字节余量给 PPPoE 头、VLAN 标签以及可能存在的二次封装。设成刚好 1492 也能通，但只要上游多一点封装就会重新踩坑。1420 到 1400 之间是比较稳的区间，1400 最省心。</div>
+
+<p>还有一个副作用值得记：把 MTU 降下来之后，用户抱怨「下载速度从 500M 变成 480M」，这是正常的——每个包能带的载荷少了，达到同样吞吐需要更多包。这个代价远小于丢包带来的卡顿。</p>
+
+<h2 id="s5">这次排查留下的三条经验</h2>
+<p><b>一、「换线路都一样」是有效信息，不是无效抱怨。</b>它把问题从「某条线路」推到「共同路径」，至少省掉两轮来回。</p>
+<p><b>二、白天正常、晚上异常的，先看本地而不是先看远端。</b>远端设备是恒定负载，本地出口才是随时间段变化的那个变量。</p>
+<p><b>三、MTU 这类参数应该写进文档，而不是等用户来问。</b>这次之后我们把软路由教程里的 MTU 说明从一行字扩成了一个小节，并在客户端里加了「PPPoE 环境自动降 MTU」的开关。</p>
+
+<h2 id="s6">顺带说说另一个常见误判</h2>
+<p>同期还有一张工单，症状几乎一样，但原因完全不同：那位用户用的是移动宽带，挂的是我们香港走 AS9929 的线路。移动连联通精品网要绕，晚高峰绕得更狠。这种情况改 MTU 没用，换到 CMI 入口立刻就好。</p>
+<p>所以看到「晚高峰卡」，判断顺序应该是：本地网关 → 家宽到入口 → 入口到落地 → 落地到目标站。一层一层往下砍，别一上来就换节点——换节点是信息量最低的操作，它只能告诉你「换了个节点」，告诉不了你「为什么」。</p>
+
+<p>最后贴一张当时做的形状示意，横轴是时间，纵轴是丢包率。峰值出现在 20:30 附近，正好和小区宽带的出口拥塞时段重合，这也是后来我们去查 PPPoE 而不是查线路的起因之一。</p>
+<img src="../../assets/img/latency-shape.png" alt="晚高峰丢包率随时间变化的形状示意，峰值出现在 20:30 附近" width="1000" height="220" fetchpriority="high">
+      </div>
+      <div class="post-tags"><a href="../../articles/">晚高峰</a><a href="../../articles/">丢包</a><a href="../../articles/">PPPoE</a><a href="../../articles/">MTU</a><a href="../../articles/">线路排查</a></div>
+      <div class="post-nav"><a href="../../articles/protocol-choice-ss-trojan-vless/">← 上一篇：SS、Trojan、VLESS：三种协议在真实链路里的差别</a><a href="../../articles/dns-before-first-packet/">下一篇：换了 DNS 反而更慢：解析与首包的关系是怎么算的 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>四个入口分开跑，一份订阅覆盖 Windows / macOS / 安卓 / iOS / 软路由。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card">
+        <h3 style="font-size:15.5px">关于这些文章</h3>
+        <p style="font-size:13.6px">写的人就是值守线路的那几个人。数据来自入口机探测记录与工单复现，能贴的都贴了，涉及用户隐私的部分做了脱敏。</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" loading="lazy" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>首次连接 - 尔湾云从下载到能用的四步走</title>
+<meta name="description" content="尔湾云首次连接教程：注册取订阅、安装客户端、导入订阅、选线路与代理模式，四步走完即可使用；附连上但很慢时的四项排查顺序与订阅链接的安全提醒。">
+<meta name="keywords" content="尔湾云首次连接,Clash 怎么配置,机场订阅导入,系统代理与 TUN,增强模式分流">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/guide/first-connect/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="首次连接 - 尔湾云从下载到能用的四步走">
+<meta property="og:description" content="尔湾云首次连接教程：注册取订阅、安装客户端、导入订阅、选线路与代理模式，四步走完即可使用；附连上但很慢时的四项排查顺序与订阅链接的安全提醒。">
+<meta property="og:url" content="https://erwanyun.com.cn/guide/first-connect/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="首次连接 - 尔湾云从下载到能用的四步走">
+<meta name="twitter:description" content="尔湾云首次连接教程：注册取订阅、安装客户端、导入订阅、选线路与代理模式，四步走完即可使用；附连上但很慢时的四项排查顺序与订阅链接的安全提醒。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/guide/first-connect/#page", "url": "https://erwanyun.com.cn/guide/first-connect/", "name": "首次连接 - 尔湾云从下载到能用的四步走", "description": "尔湾云首次连接教程：注册取订阅、安装客户端、导入订阅、选线路与代理模式，四步走完即可使用；附连上但很慢时的四项排查顺序与订阅链接的安全提醒。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "HowTo", "name": "尔湾云首次连接配置", "inLanguage": "zh-CN", "step": [{"@type": "HowToStep", "name": "注册并复制订阅", "text": "在用户中心复制订阅链接。"}, {"@type": "HowToStep", "name": "安装客户端", "text": "从下载页取对应平台的安装包并安装。"}, {"@type": "HowToStep", "name": "导入订阅", "text": "在客户端订阅页粘贴链接并导入。"}, {"@type": "HowToStep", "name": "选择线路与模式", "text": "按宽带运营商选择线路，模式选增强模式加规则集。"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/" aria-current="page">配置教程</a><a href="../../articles/">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../guide/">配置教程</a><em>/</em><span>首次连接</span></nav>
+      <h1>首次连接：从下载到第一个能用的页面</h1>
+      <div class="post-meta"><span>2026-12-01</span><span>约 6 分钟读完</span><span>适用于 v5.3.2</span></div>
+      <div class="toc"><p>本文目录</p><ol>
+        <li><a href="#s1">第 0 步：先注册，拿到订阅</a></li>
+        <li><a href="#s2">第 1 步：装客户端，别急着开</a></li>
+        <li><a href="#s3">第 2 步：导入订阅</a></li>
+        <li><a href="#s4">第 3 步：选线路，先测再选</a></li>
+        <li><a href="#s5">第 4 步：代理模式怎么选</a></li>
+        <li><a href="#s6">连上了但很慢，按这个顺序查</a></li>
+      </ol></div>
+      <div class="post-body">
+        <p>这篇只解决一件事：让你在最短时间内看到第一个正常打开的页面。所有花哨的东西——分应用代理、规则自定义、双栈 DNS——都放到后面几篇讲。</p>
+
+        <h2 id="s1">第 0 步：先注册，拿到订阅</h2>
+        <p>注册之后进用户中心，首页会有一个「订阅链接」的框，旁边带一个复制按钮。这个链接里有你的账号凭据，形式上是一串带 token 的 URL。拿到它，后面所有客户端都靠它。</p>
+        <p>订阅默认每小时在你的客户端拉一次，服务端会生成一份适合当前客户端的配置。也就是说你不需要自己写 yaml。</p>
+
+        <h2 id="s2">第 1 步：装客户端，别急着开</h2>
+        <p>从 <a href="../../download/">下载页</a> 取对应平台的安装包。安装过程中只有一处需要注意：Windows 版会问你要不要装 TUN 驱动，先选「否」，因为 TUN 需要管理员权限，第一次排错时不希望多一个变量。</p>
+
+        <h2 id="s3">第 2 步：导入订阅</h2>
+        <p>打开客户端，左侧菜单进「订阅」，粘贴链接后点导入。正常情况下一两秒内会看到线路列表被填满；如果列表是空的，先看客户端右下角的状态提示，通常是网络本身还没通，或者链接被复制时少了字符。</p>
+        <pre><code>// 订阅导入成功的几个特征
+1. 线路列表出现 28 条，带地区名与编号
+2. 右下角显示「上次更新：刚刚」
+3. 顶部流量条显示当月已用 / 总量</code></pre>
+
+        <h2 id="s4">第 3 步：选线路，先测再选</h2>
+        <p>线路列表里每一项后面都有一个延迟数字。它是客户端对线路发起的一次 TCP 握手耗时，可以作为初筛，但不代表速度。</p>
+        <p><b>建议这样选：</b>电信宽带优先 HK-01 与 JP-01；联通宽带优先 HK-02；移动宽带优先 HK-03 与 JP-03。打联机游戏或语音通话，优先挂香港的两条；看视频、下载大文件，日本与新加坡的线路对带宽更友好。</p>
+        <p>不要一上来就选延迟最低的那条。晚八点以后延迟最低的线路经常是被最少人使用的那条，一旦你挂了进去、别人也跟着挂，它很快就会变成最慢的。选择策略是「测速后选一条中等互动的」，用一周看看是否稳定。</p>
+
+        <h2 id="s5">第 4 步：代理模式怎么选</h2>
+        <div class="tbl-wrap"><table class="data">
+          <thead><tr><th>模式</th><th>接管范围</th><th>适合谁</th><th>代价</th></tr></thead>
+          <tbody>
+            <tr><td>系统代理</td><td>遵守系统代理设置的程序</td><td>只用浏览器与常见桌面应用</td><td>部分游戏客户端不认系统代理</td></tr>
+            <tr><td>TUN 模式</td><td>整台机器的全部流量</td><td>需要联机游戏、命令行工具也走中转</td><td>需要管理员权限，偶尔与虚拟网卡冲突</td></tr>
+            <tr><td>增强模式（分流）</td><td>按规则决定走不走</td><td>国内站点要直连、海外走中转</td><td>规则写错会出现「全都走」或「全都不走」</td></tr>
+          </tbody>
+        </table></div>
+        <p>大多数人的最优解是「增强模式 + 规则集」。我们的订阅默认就带了一套规则集，把常见国内域名与 IP 段设为直连，其余走中转。你什么都不改，它也是这个行为。</p>
+
+        <h2 id="s6">连上了但很慢，按这个顺序查</h2>
+        <ol>
+          <li><b>先换一条线路。</b>如果换完立刻好，说明是这条线路上游的问题，去 <a href="../../status/">监测页</a> 看它当前状态。</li>
+          <li><b>换一条备用入口。</b>同一地区的备用线路走的是另一家运营商，能绕过某一段拥塞。</li>
+          <li><b>关掉 TUN 改用系统代理。</b>部分老款网卡驱动在 TUN 下会掉到百兆水平，关掉就好。</li>
+          <li><b>看本地网关。</b>用 <code>ping 192.168.1.1</code> 看内网丢包，这一步能排除 Wi-Fi 与路由器的问题。</li>
+        </ol>
+        <p>这四步做完还是慢，去提交工单，把客户端右下角的日志导出附上。日志里有线路编号与握手耗时，能省掉我们两轮来回询问。</p>
+      </div>
+      <div class="post-tags"><a href="../../guide/">配置教程</a><a href="../../guide/">首次连接</a><a href="../../guide/">代理模式</a></div>
+      <div class="post-nav"><a href="../../guide/">← 返回教程总览</a><a href="../../guide/mobile/">下一篇：手机端配置 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>四个入口分开跑，一份订阅覆盖五端客户端。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card"><h3 style="font-size:15.5px">本页适合谁</h3><p style="font-size:13.6px">第一次接触这类工具、或者换了新设备需要重新配一次的人。三篇教程里这篇最短，也最该先看。</p></div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

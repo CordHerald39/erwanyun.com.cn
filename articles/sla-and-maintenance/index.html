@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>我们怎么把可用率做到 99.9%：一次计划内维护的完整流程 - 尔湾云技术笔记</title>
+<meta name="description" content="99.9% 不是运气。以一个季度 129.6 分钟的停机预算为起点，讲清不可用的定义、预算分配、变更窗口选择、灰度顺序与三条回滚条件，以及为什么复盘模板禁止写「加强管理」。">
+<meta name="keywords" content="可用率 SLA 计划内维护 灰度 回滚 复盘 变更窗口">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/articles/sla-and-maintenance/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="我们怎么把可用率做到 99.9%：一次计划内维护的完整流程 - 尔湾云技术笔记">
+<meta property="og:description" content="99.9% 不是运气。以一个季度 129.6 分钟的停机预算为起点，讲清不可用的定义、预算分配、变更窗口选择、灰度顺序与三条回滚条件，以及为什么复盘模板禁止写「加强管理」。">
+<meta property="og:url" content="https://erwanyun.com.cn/articles/sla-and-maintenance/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="我们怎么把可用率做到 99.9%：一次计划内维护的完整流程 - 尔湾云技术笔记">
+<meta name="twitter:description" content="99.9% 不是运气。以一个季度 129.6 分钟的停机预算为起点，讲清不可用的定义、预算分配、变更窗口选择、灰度顺序与三条回滚条件，以及为什么复盘模板禁止写「加强管理」。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/sla-and-maintenance/#page", "url": "https://erwanyun.com.cn/articles/sla-and-maintenance/", "name": "我们怎么把可用率做到 99.9%：一次计划内维护的完整流程 - 尔湾云技术笔记", "description": "99.9% 不是运气。以一个季度 129.6 分钟的停机预算为起点，讲清不可用的定义、预算分配、变更窗口选择、灰度顺序与三条回滚条件，以及为什么复盘模板禁止写「加强管理」。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "我们怎么把可用率做到 99.9%：一次计划内维护的完整流程", "description": "99.9% 不是运气。以一个季度 129.6 分钟的停机预算为起点，讲清不可用的定义、预算分配、变更窗口选择、灰度顺序与三条回滚条件，以及为什么复盘模板禁止写「加强管理」。", "datePublished": "2026-10-31", "dateModified": "2026-11-09", "inLanguage": "zh-CN", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/sla-and-maintenance/"}, "image": "https://erwanyun.com.cn/assets/og-cover.png", "author": {"@type": "Organization", "name": "尔湾云线路运维组", "url": "https://erwanyun.com.cn/about/"}, "publisher": {"@type": "Organization", "name": "尔湾云", "logo": {"@type": "ImageObject", "url": "https://erwanyun.com.cn/assets/icon-512.png"}}, "keywords": "可用率 SLA 计划内维护 灰度 回滚 复盘 变更窗口", "articleSection": "运维", "wordCount": 2700, "proficiencyLevel": "Expert"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://erwanyun.com.cn/"}, {"@type": "ListItem", "position": 2, "name": "技术笔记", "item": "https://erwanyun.com.cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "我们怎么把可用率做到 99.9%：一次计划内维护的完整流程", "item": "https://erwanyun.com.cn/articles/sla-and-maintenance/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/">配置教程</a><a href="../../articles/" aria-current="page">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../articles/">技术笔记</a><em>/</em><span>我们怎么把可用率做到 99.9%：一…</span></nav>
+      <h1>我们怎么把可用率做到 99.9%：一次计划内维护的完整流程</h1>
+      <div class="post-meta"><span>2026-10-31</span><span>更新于 2026-11-09</span><span>约 10 分钟读完</span><span>运维</span></div>
+      <div class="toc"><p>本文目录</p><ol><li><a href="#s1">先把「不可用」定义清楚</a></li><li><a href="#s2">预算是怎么拆的</a></li><li><a href="#s3">变更窗口为什么选在凌晨</a></li><li><a href="#s4">一次真实维护的流程</a></li><li><a href="#s5">复盘模板为什么禁止写「加强管理」</a></li><li><a href="#s6">这套流程解决不了什么</a></li></ol></div>
+      <div class="post-body">
+<p>99.9% 这个数字经常被写进宣传页，但很少有人解释它是怎么算出来的。一个季度按 90 天算是 129600 分钟，0.1% 就是 129.6 分钟——这就是我们整整一个季度可以「不可用」的全部预算。这篇讲清楚这个预算怎么用、怎么定义「不可用」，以及一次计划内维护的完整流程。</p>
+
+<h2 id="s1">先把「不可用」定义清楚</h2>
+<p>如果不定义，99.9% 可以随便说。我们的定义是：对某一条线路，探针连续三次探测（间隔 60 秒）失败，从第一次失败时间起算，到最后一次成功探测时间为止，这段时长计为不可用。</p>
+<p>三个细节值得说明：</p>
+<ul>
+  <li><b>连续三次：</b>单次丢包不算，避免把正常抖动算进故障。</li>
+  <li><b>从第一次失败起算：</b>不给我们「发现得晚」的余地。</li>
+  <li><b>到最后一次成功为止：</b>修复后要立刻有成功探测才算结束，不给「已经修了但没人测」的模糊空间。</li>
+</ul>
+
+<h2 id="s2">预算是怎么拆的</h2>
+<p>一个季度 129.6 分钟的预算，我们的分配是：</p>
+<div class="tbl-wrap"><table class="data">
+  <thead><tr><th>类别</th><th>季度预算</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>计划内维护</td><td>40 分钟</td><td>提前 24 小时公告，单次不超过 20 分钟</td></tr>
+    <tr><td>上游故障</td><td>60 分钟</td><td>运营商侧的问题，我们只能切换与等待</td></tr>
+    <tr><td>自身故障</td><td>20 分钟</td><td>目标值，超出视为需要改进的信号</td></tr>
+    <tr><td>不可预知</td><td>9.6 分钟</td><td>留给无法归类的意外</td></tr>
+  </tbody>
+</table></div>
+<p>这份分配的特点是：给上游故障留得最多。原因很简单——我们改不了上游，只能缩短响应时间。</p>
+
+<h2 id="s3">变更窗口为什么选在凌晨</h2>
+<p>四个窗口候选：凌晨 3–5 点、早上 6–8 点、午间、深夜 23 点后。我们选 3–5 点，理由是这一个小时内的活跃会话数最低，且失败之后还有充足时间在早高峰前回滚。</p>
+<p>23 点后看着更「不影响白天」，但问题是：如果改坏了，值班的人熬夜回滚，第二天早高峰照样受影响。凌晨动手，出问题还能在天亮前解决。</p>
+
+<h2 id="s4">一次真实维护的流程</h2>
+<p>2026 年 11 月 29 日，JP-03 更换一台电源故障的入口机，实际中断 11 分钟。流程如下：</p>
+<ol class="steps">
+  <li><b>T-48 小时：确认硬件到货并完成一次空跑。</b><p>新机器在隔壁机位通电，装系统、跑压力测试，确认能接班。空跑是整套流程里最重要的一步。</p></li>
+  <li><b>T-24 小时：公告。</b><p>在监测页与客户端公告区写明窗口时间、影响线路、预计时长。写「预计 20 分钟以内」而不是「短暂中断」。</p></li>
+  <li><b>T-10 分钟：冻结其他变更。</b><p>维护窗口前后两小时不接受任何其他配置修改，避免两个变量一起动。</p></li>
+  <li><b>T 时刻：灰度切换。</b><p>先把 10% 的会话切到新机，观察 3 分钟；失败率不高于基线就扩到 50%，再观察 3 分钟；然后全量。</p></li>
+  <li><b>T+5 分钟：回滚条件检查。</b><p>三条回滚条件：新机会话失败率高于 1%、CPU 高于 70% 持续 2 分钟、或探针延迟高于旧机 20%。命中任一条即回滚。</p></li>
+  <li><b>T+30 分钟：留观。</b><p>不离开，继续看指标。很多问题会在切换 20 分钟后才出现（连接数爬满、内存泄漏）。</p></li>
+  <li><b>次日上午：复盘。</b><p>写实际中断时长、触发过的告警、后续改进项。改进项必须可验收。</p></li>
+</ol>
+
+<h2 id="s5">复盘模板为什么禁止写「加强管理」</h2>
+<p>我们复盘模板里明文禁止两类句子：「加强管理」「提高警惕」。它们听起来像结论，实际上是没结论——你无法验收「加强管理」有没有做到。</p>
+<p>替换方法很简单：把每句「要加强 X」改写成「在 Y 位置加一条检查 Z，超阈值时告警」。例如「加强监控」应改成「在切换后 5 分钟内采集新机会话失败率，超过 1% 自动回滚」。</p>
+
+<h2 id="s6">这套流程解决不了什么</h2>
+<p>说完能做到的，也要说做不到的：</p>
+<ul>
+  <li>解决不了上游大面积故障。那种情况下唯一能做的是切换线路与告知用户，切换本身也要时间。</li>
+  <li>解决不了客户端侧的问题。用户的本地网络、路由配置不在可用率统计范围内，也不该被算进去。</li>
+  <li>解决不了「感知可用率」的差异。有人看到 5 秒的卡顿就认为服务挂了，指标上它可能连一次失败探测都没触发。</li>
+</ul>
+<p>所以 99.9% 这个数字只能说明一件事：在多数时间里，线路是可用的。它不能说明「任何时刻任何操作都很顺」。把这两件事混为一谈，是用户投诉与运营承诺之间最大的裂缝。</p>
+      </div>
+      <div class="post-tags"><a href="../../articles/">可用率</a><a href="../../articles/">SLA</a><a href="../../articles/">维护</a><a href="../../articles/">复盘</a></div>
+      <div class="post-nav"><a href="../../articles/streaming-bandwidth-math/">← 上一篇：4K 到底要多少带宽：把数字算清楚再买套餐</a><a href="../../articles/game-ping-twelve-checks/">下一篇：联机游戏掉线的十二项自查，从最容易的做起 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>四个入口分开跑，一份订阅覆盖 Windows / macOS / 安卓 / iOS / 软路由。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card">
+        <h3 style="font-size:15.5px">关于这些文章</h3>
+        <p style="font-size:13.6px">写的人就是值守线路的那几个人。数据来自入口机探测记录与工单复现，能贴的都贴了，涉及用户隐私的部分做了脱敏。</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

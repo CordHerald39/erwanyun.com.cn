@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>换了 DNS 反而更慢：解析与首包的关系是怎么算的 - 尔湾云技术笔记</title>
+<meta name="description" content="把 DNS 换成境外公共解析之后网页打开变慢，是很常见的反向优化。根因在解析服务器位置、缓存命中率与 EDNS 定位，本文给出四种配置的耗时对照与可复现的十分钟实验。">
+<meta name="keywords" content="DNS 解析 首包 EDNS CDN 归属 缓存命中 分流解析">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/articles/dns-before-first-packet/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="换了 DNS 反而更慢：解析与首包的关系是怎么算的 - 尔湾云技术笔记">
+<meta property="og:description" content="把 DNS 换成境外公共解析之后网页打开变慢，是很常见的反向优化。根因在解析服务器位置、缓存命中率与 EDNS 定位，本文给出四种配置的耗时对照与可复现的十分钟实验。">
+<meta property="og:url" content="https://erwanyun.com.cn/articles/dns-before-first-packet/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="换了 DNS 反而更慢：解析与首包的关系是怎么算的 - 尔湾云技术笔记">
+<meta name="twitter:description" content="把 DNS 换成境外公共解析之后网页打开变慢，是很常见的反向优化。根因在解析服务器位置、缓存命中率与 EDNS 定位，本文给出四种配置的耗时对照与可复现的十分钟实验。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/dns-before-first-packet/#page", "url": "https://erwanyun.com.cn/articles/dns-before-first-packet/", "name": "换了 DNS 反而更慢：解析与首包的关系是怎么算的 - 尔湾云技术笔记", "description": "把 DNS 换成境外公共解析之后网页打开变慢，是很常见的反向优化。根因在解析服务器位置、缓存命中率与 EDNS 定位，本文给出四种配置的耗时对照与可复现的十分钟实验。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "换了 DNS 反而更慢：解析与首包的关系是怎么算的", "description": "把 DNS 换成境外公共解析之后网页打开变慢，是很常见的反向优化。根因在解析服务器位置、缓存命中率与 EDNS 定位，本文给出四种配置的耗时对照与可复现的十分钟实验。", "datePublished": "2026-11-27", "dateModified": "2026-11-30", "inLanguage": "zh-CN", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/dns-before-first-packet/"}, "image": "https://erwanyun.com.cn/assets/og-cover.png", "author": {"@type": "Organization", "name": "尔湾云线路运维组", "url": "https://erwanyun.com.cn/about/"}, "publisher": {"@type": "Organization", "name": "尔湾云", "logo": {"@type": "ImageObject", "url": "https://erwanyun.com.cn/assets/icon-512.png"}}, "keywords": "DNS 解析 首包 EDNS CDN 归属 缓存命中 分流解析", "articleSection": "解析", "wordCount": 2650, "proficiencyLevel": "Expert"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://erwanyun.com.cn/"}, {"@type": "ListItem", "position": 2, "name": "技术笔记", "item": "https://erwanyun.com.cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "换了 DNS 反而更慢：解析与首包的关系是怎么算的", "item": "https://erwanyun.com.cn/articles/dns-before-first-packet/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/">配置教程</a><a href="../../articles/" aria-current="page">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../articles/">技术笔记</a><em>/</em><span>换了 DNS 反而更慢：解析与首包的…</span></nav>
+      <h1>换了 DNS 反而更慢：解析与首包的关系是怎么算的</h1>
+      <div class="post-meta"><span>2026-11-27</span><span>更新于 2026-11-30</span><span>约 8 分钟读完</span><span>解析</span></div>
+      <div class="toc"><p>本文目录</p><ol><li><a href="#s1">一次页面打开里，DNS 占了多少时间</a></li><li><a href="#s2">缓存命中率决定了「远」有多贵</a></li><li><a href="#s3">EDNS 与 CDN 归属：解析结果还会影响速度</a></li><li><a href="#s4">四种常见配置，哪一种最快</a></li><li><a href="#s5">什么时候改 DNS 真的有用</a></li><li><a href="#s6">给一个能复现的小实验</a></li></ol></div>
+      <div class="post-body">
+<p>「我把 DNS 换成 1.1.1.1 之后，网页打开反而变慢了。」这个反馈每年都会收到十几次。它反直觉，但原因很具体：解析服务器的<b>物理位置</b>、<b>缓存命中率</b>和<b>EDNS 行为</b>会一起决定你打开第一个页面要等多久。</p>
+
+<p>先说结论：如果你在境内、用中转访问境外站点，把系统 DNS 改到境外公共解析，通常会让首个页面变慢 200–800 毫秒；但如果你的分流规则把解析放在远端，改 DNS 又几乎没影响。要判断属于哪种，得把「解析」和「首包」拆开看。</p>
+
+<h2 id="s1">一次页面打开里，DNS 占了多少时间</h2>
+<p>打开一个新域名，时间线上大致是：DNS 解析 → TCP 握手 → TLS 握手 → 首字节。在境外站点上，这四段的典型耗时是：解析 20–300 ms（取决于是否命中缓存）、TCP 握手 1 到 1.5 个 RTT、TLS 1.3 握手 1 个 RTT、首字节 0.5–2 个 RTT。</p>
+
+<p>关键点是：<b>TLS 时代的解析不再严格串行</b>。现代浏览器在 TLS 握手期间就会开始解析页面里引用的其他域名，解析可以被重叠掉。所以真正没被重叠掉的，只有「首个域名」那一次解析。这也是为什么把 DNS 换到很远的地方，只影响第一个页面，后续页面感知不明显。</p>
+
+<h2 id="s2">缓存命中率决定了「远」有多贵</h2>
+<p>1.1.1.1 的递归节点通常部署在离你较远、但离国际出口较近的位置。如果你的解析请求被送到境外节点，而那个节点恰好缓存了你要的域名，返回可能只要十几毫秒——比境内解析还快。</p>
+<p>问题是热点域名之外的站点基本不命中。命中率从 90% 掉到 20%，平均解析时间立刻从「多数十几毫秒」变成「多数两三百毫秒」。这就是「换 DNS 感觉变慢」的真实机制：不是每次都慢，而是<b>平均值被你日常访问的那些冷门域名拉高了</b>。</p>
+
+<p>验证方法很简单，在命令行里对几个你常访问的域名连续解析几次，看第一次与之后的差异：</p>
+<pre><code>nslookup www.某境外站点.com 1.1.1.1
+nslookup www.某境外站点.com 1.1.1.1   # 第二次，看是否明显变快</code></pre>
+<p>如果第二次明显变快，说明第一次是冷启动；如果每次都慢，说明这条路径的往返延迟本身就高，跟缓存无关。</p>
+
+<h2 id="s3">EDNS 与 CDN 归属：解析结果还会影响速度</h2>
+<p>这一层更容易被忽略。很多站点用 CDN，CDN 会根据「解析请求来自哪里」返回不同的 IP。如果你把 DNS 交给境外节点，境外节点替你问出来的 IP 可能是离它最近的节点，而不是离你最近的节点。</p>
+
+<p>结果就是：解析很快，但拿到的 IP 很远。表现是「网页打得开，但图片和样式加载慢」。这类问题在只看首页加载时间的时候很难发现，因为第一屏的 HTML 通常走的是另一条路径。</p>
+
+<div class="note"><b>测试办法：</b>分别用两组 DNS 解析同一个 CDN 域名，比对返回的 IP 归属地，再用 <code>ping</code> 或 <code>curl -w</code> 测两次的实际耗时。如果两次返回的 IP 不同且耗时差很多，说明你踩到了 EDNS 定位问题。</div>
+
+<h2 id="s4">四种常见配置，哪一种最快</h2>
+<div class="tbl-wrap"><table class="data">
+  <thead><tr><th>配置</th><th>解析耗时</th><th>拿到哪里的 IP</th><th>适合</th></tr></thead>
+  <tbody>
+    <tr><td>国内递归解析（如运营商默认）</td><td>5–30 ms</td><td>多数是就近节点</td><td>国内站点为主</td></tr>
+    <tr><td>境外公共解析（1.1.1.1 / 8.8.8.8）</td><td>200–500 ms（冷）</td><td>可能是境外节点</td><td>需要避免污染、且访问站点集中</td></tr>
+    <tr><td>分域名解析：国内走本地、境外走远端</td><td>国内 5–30 ms，境外 100–300 ms</td><td>各自就近</td><td>绝大多数人的最优解</td></tr>
+    <tr><td>全部在远端解析</td><td>整体最慢</td><td>远端就近</td><td>极少需要</td></tr>
+  </tbody>
+</table></div>
+
+<p>我们订阅里默认的规则集走的是第三种：国内域名交给本地解析器，境外域名交给中转线路上的解析器。这样国内站点拿到的是就近 IP，境外站点解析结果也不会因为本地污染而错。</p>
+
+<h2 id="s5">什么时候改 DNS 真的有用</h2>
+<ul>
+  <li><b>本地解析被污染或劫持：</b>典型表现是解析结果指向一个奇怪的 IP，或直接返回失败。这时候换成远端解析立刻恢复。</li>
+  <li><b>运营商解析服务器不稳定：</b>时快时慢，尤其是晚上。可以先用运营商默认，出现抖动时切到备用的本地解析。</li>
+  <li><b>需要解析某些对来源敏感的域名：</b>这类域名的解析结果本身就是分地区的，必须在正确的地区解析。</li>
+</ul>
+
+<p>反过来说，「换了 DNS 能提速」这类说法在 2026 年基本不成立。DNS 只是拿到地址，速度取决于地址之后的那条路。把地址找得再快，路不行还是不行——这也是我们更关注 MTU、握手与路由而不是 DNS 的原因。</p>
+
+<h2 id="s6">给一个能复现的小实验</h2>
+<p>在自己电脑上做一次对照，十分钟能做完：先用运营商默认 DNS 跑五次同一个冷门境外域名，记录耗时；再换成 1.1.1.1，清掉系统 DNS 缓存，同样跑五次。把十个数排一排，你就能看到「多数第一次慢、之后快」这个形状。<b>这个形状才是真相</b>，而不是某一次特别慢或特别快的极端值。</p>
+<pre><code># Windows 清 DNS 缓存
+ipconfig /flushdns
+
+# macOS 清 DNS 缓存
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder</code></pre>
+      </div>
+      <div class="post-tags"><a href="../../articles/">DNS</a><a href="../../articles/">解析</a><a href="../../articles/">EDNS</a><a href="../../articles/">CDN</a><a href="../../articles/">分流</a></div>
+      <div class="post-nav"><a href="../../articles/evening-peak-packet-loss/">← 上一篇：晚上八点必抖：一次晚高峰丢包的完整排查记录</a><a href="../../articles/clash-subscription-anatomy/">下一篇：一份 Clash 订阅里到底有什么，逐段拆开看 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>四个入口分开跑，一份订阅覆盖 Windows / macOS / 安卓 / iOS / 软路由。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card">
+        <h3 style="font-size:15.5px">关于这些文章</h3>
+        <p style="font-size:13.6px">写的人就是值守线路的那几个人。数据来自入口机探测记录与工单复现，能贴的都贴了，涉及用户隐私的部分做了脱敏。</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>

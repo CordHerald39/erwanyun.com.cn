@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度 - 尔湾云技术笔记</title>
+<meta name="description" content="同一域名在北京与广州解析出不同 IP，不是故障而是边缘调度。本文讲清按解析器定位、ECS 与 Anycast 三种机制的精度差异，三种常见错配的成因，以及「解析结果必须与流量路径一致」这条实用原则。">
+<meta name="keywords" content="CDN 边缘调度 ECS Anycast DNS 就近 解析错配 分流">
+<meta name="author" content="尔湾云线路运维组">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="revisit-after" content="2 days">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0c4b45">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://erwanyun.com.cn/articles/cdn-edge-and-origin/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="尔湾云">
+<meta property="og:title" content="为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度 - 尔湾云技术笔记">
+<meta property="og:description" content="同一域名在北京与广州解析出不同 IP，不是故障而是边缘调度。本文讲清按解析器定位、ECS 与 Anycast 三种机制的精度差异，三种常见错配的成因，以及「解析结果必须与流量路径一致」这条实用原则。">
+<meta property="og:url" content="https://erwanyun.com.cn/articles/cdn-edge-and-origin/">
+<meta property="og:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度 - 尔湾云技术笔记">
+<meta name="twitter:description" content="同一域名在北京与广州解析出不同 IP，不是故障而是边缘调度。本文讲清按解析器定位、ECS 与 Anycast 三种机制的精度差异，三种常见错配的成因，以及「解析结果必须与流量路径一致」这条实用原则。">
+<meta name="twitter:image" content="https://erwanyun.com.cn/assets/og-cover.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+<link rel="preload" as="style" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/cdn-edge-and-origin/#page", "url": "https://erwanyun.com.cn/articles/cdn-edge-and-origin/", "name": "为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度 - 尔湾云技术笔记", "description": "同一域名在北京与广州解析出不同 IP，不是故障而是边缘调度。本文讲清按解析器定位、ECS 与 Anycast 三种机制的精度差异，三种常见错配的成因，以及「解析结果必须与流量路径一致」这条实用原则。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://erwanyun.com.cn/#website"}, "about": {"@id": "https://erwanyun.com.cn/#org"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度", "description": "同一域名在北京与广州解析出不同 IP，不是故障而是边缘调度。本文讲清按解析器定位、ECS 与 Anycast 三种机制的精度差异，三种常见错配的成因，以及「解析结果必须与流量路径一致」这条实用原则。", "datePublished": "2026-10-09", "dateModified": "2026-10-15", "inLanguage": "zh-CN", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://erwanyun.com.cn/articles/cdn-edge-and-origin/"}, "image": "https://erwanyun.com.cn/assets/og-cover.png", "author": {"@type": "Organization", "name": "尔湾云线路运维组", "url": "https://erwanyun.com.cn/about/"}, "publisher": {"@type": "Organization", "name": "尔湾云", "logo": {"@type": "ImageObject", "url": "https://erwanyun.com.cn/assets/icon-512.png"}}, "keywords": "CDN 边缘调度 ECS Anycast DNS 就近 解析错配 分流", "articleSection": "解析", "wordCount": 2500, "proficiencyLevel": "Expert"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://erwanyun.com.cn/"}, {"@type": "ListItem", "position": 2, "name": "技术笔记", "item": "https://erwanyun.com.cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度", "item": "https://erwanyun.com.cn/articles/cdn-edge-and-origin/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="topbar" role="complementary" aria-label="站点公告">
+  <span class="ad-label">广告</span>
+  <p>新用户注册可领取 <b>5 天全线路体验 + 3GB 流量</b>，Windows / 安卓 / iOS / macOS / 软路由共用一份订阅</p>
+  <a class="topbar-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">领取体验</a>
+  <button class="topbar-x" type="button" aria-label="关闭公告">×</button>
+</div>
+<header class="head">
+<nav class="wrap navbar" aria-label="主导航">
+  <a class="logo" href="../../index.html">
+    <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8a"/><stop offset="1" stop-color="#073833"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgm)"/><path d="M10 25c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/><path d="M10 33c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#e3a33c" stroke-width="4.6" stroke-linecap="round"/><path d="M10 41c7-6 15-6 22 0s15 6 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".86"/></svg>
+    <span class="logo-t">尔湾云<i>erwanyun.com.cn · 全平台中转</i></span>
+  </a>
+  <div class="navlinks" id="navLinks"><a href="../../">首页</a><a href="../../download/">客户端下载</a><a href="../../pricing/">套餐资费</a><a href="../../network/">线路与节点</a><a href="../../status/">线路监测</a><a href="../../guide/">配置教程</a><a href="../../articles/" aria-current="page">技术笔记</a><a href="../../faq/">常见问题</a><a href="../../about/">关于</a></div>
+  <a class="nav-cta" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">免费试用</a>
+  <button class="navburger" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+</nav>
+</header>
+<main id="main">
+<div class="wrap">
+  <div class="layout">
+    <article class="post">
+      <nav class="crumb" aria-label="面包屑"><a href="../../">首页</a><em>/</em><a href="../../articles/">技术笔记</a><em>/</em><span>为什么同一个域名在不同城市拿到不同的…</span></nav>
+      <h1>为什么同一个域名在不同城市拿到不同的 IP：CDN 边缘调度怎么决定你的速度</h1>
+      <div class="post-meta"><span>2026-10-09</span><span>更新于 2026-10-15</span><span>约 9 分钟读完</span><span>解析</span></div>
+      <div class="toc"><p>本文目录</p><ol><li><a href="#s1">调度发生在解析那一刻</a></li><li><a href="#s2">为什么你的解析结果不理想</a></li><li><a href="#s3">一个能立刻验证的实验</a></li><li><a href="#s4">规则集为什么默认这么写</a></li><li><a href="#s5">Anycast 的两副面孔</a></li><li><a href="#s6">给普通用户的四条实用建议</a></li></ol></div>
+      <div class="post-body">
+<p>同一个域名，在北京解析出来的 IP 和在广州解析出来的 IP 往往不一样，同一个城市里电信与移动也不一样。这不是故障，是 CDN 的边缘调度在工作。理解它的机制，能解释很多「为什么我家慢、我朋友家快」的问题。</p>
+
+<h2 id="s1">调度发生在解析那一刻</h2>
+<p>CDN 的核心假设是：离你近的节点响应快。于是它在 DNS 这一层做判断——谁能以最小的往返代价回答你的解析请求，就把「离他最近」的节点 IP 给你。</p>
+<p>判断依据有三种，逐一升级：</p>
+<ul>
+  <li><b>按本地解析器出口 IP 定位：</b>最老的方式，只看递归解析器的出口。误差可能整个省。</li>
+  <li><b>按 EDNS Client Subnet（ECS）定位：</b>解析器把你的网段带到查询里，CDN 按网段给出就近节点。精度提升到城市级。</li>
+  <li><b>按 Anycast 就近路由：</b>返回同一个 IP，但网络层把包路由到最近的一台。精度高，但对路由收敛敏感。</li>
+</ul>
+
+<h2 id="s2">为什么你的解析结果不理想</h2>
+<p>三种最常见的错配：</p>
+<ol>
+  <li><b>本地解析器不支持 ECS。</b>很多运营商的递归服务器不带 ECS，CDN 只能按解析器出口定位。如果解析器与用户不在同一地区，就会拿到远处的节点。</li>
+  <li><b>你用了境外解析。</b>解析请求从境外节点发出，CDN 就给你境外节点。解析可能很快，下载却绕了半个地球。</li>
+  <li><b>你走的是中转线路，但解析在本机做。</b>这时解析结果按你的真实位置给出，而实际流量从入口机出去——那条路上可能没有那个节点，于是打不开或慢得离谱。</li>
+</ol>
+<p>第三种是加速器场景里最容易被忽略的一类。解决办法是让解析跟着流量走：流量从哪条线路出去，解析就在哪条线路上做。</p>
+
+<h2 id="s3">一个能立刻验证的实验</h2>
+<p>用两组不同的 DNS 解析同一个 CDN 域名，比较返回的 IP：</p>
+<pre><code># 第一组：本地运营商解析
+nslookup cdn.某站点域名
+
+# 第二组：指定一个异地解析
+nslookup cdn.某站点域名 223.5.5.5
+
+# 看两者返回的 IP 是否在同一网段、归属地是否相同</code></pre>
+<p>如果返回的 IP 完全不同且其中一个 ping 明显更慢，你就找到了错配的证据。这时候正确的动作不是「换成更快的 IP」（那只是临时），而是调整解析策略。</p>
+
+<h2 id="s4">规则集为什么默认这么写</h2>
+<p>我们订阅里默认的分流规则遵循两条原则：</p>
+<ul>
+  <li><b>国内 CDN 域名走本地直连与本地解析。</b>这类域名在国内有大量节点，直连最快。</li>
+  <li><b>境外 CDN 域名走中转并在中转侧解析。</b>这样拿到的节点离落地近，与流量路径一致。</li>
+</ul>
+<p>这两条覆盖了绝大多数情况。少数「走了中转反而更慢」的站点，通常是它在中国有节点但用了境外区域名，需要手工加到直连列表——这是为什么订阅里保留了「本地覆写」的入口。</p>
+
+<h2 id="s5">Anycast 的两副面孔</h2>
+<p>Anycast 在正常情况下非常好用：任何一个 IP，网络层自动把包送到最近的一台。但它有两个弱点：</p>
+<ul>
+  <li><b>路由收敛期间会抖动。</b>某条链路抖动时，你的包可能在两三个节点之间来回，表现为几秒钟的卡顿甚至连接重置。</li>
+  <li><b>「最近」是按路由跳数或策略算的，不是按物理距离。</b>有时候物理上远的节点反而被选中，因为它的线路更好。</li>
+</ul>
+<p>所以「ping Anycast IP 延迟低」不代表「下载快」，两者可能落在不同的节点上。</p>
+
+<h2 id="s6">给普通用户的四条实用建议</h2>
+<ol>
+  <li>不要盲目换 DNS。默认的运营商解析在国内站点上通常是最优的。</li>
+  <li>走中转时，让解析跟着线路走，不要把本机解析结果硬塞给远端。</li>
+  <li>某个站点明显慢时，先看它是不是 CDN 站，再看解析结果与流量路径是否一致。</li>
+  <li>遇到间歇性卡顿时，看抖动而不是平均值，抖动往往指向路由收敛而不是带宽不足。</li>
+</ol>
+<p>这四条不需要懂 CDN 内部实现也能用，但它们背后都是同一件事：<b>解析结果与流量路径必须一致</b>。不一致，再好的带宽也会被浪费在一段多余的绕路上。</p>
+      </div>
+      <div class="post-tags"><a href="../../articles/">CDN</a><a href="../../articles/">DNS</a><a href="../../articles/">调度</a><a href="../../articles/">Anycast</a></div>
+      <div class="post-nav"><a href="../../articles/game-ping-twelve-checks/">← 上一篇：联机游戏掉线的十二项自查，从最容易的做起</a><a href="../../articles/subscription-update-model/">下一篇：订阅为什么每小时更新一次：增量下发与客户端状态机 →</a></div>
+    </article>
+    <aside class="side-sticky">
+      <aside class="side-ad" aria-label="广告位">
+  <span class="ad-label">广告</span>
+  <h3>Clash 机场推荐</h3>
+  <p>四个入口分开跑，一份订阅覆盖 Windows / macOS / 安卓 / iOS / 软路由。</p>
+  <ul><li><span>HK-01 香港</span><b>21 ms</b></li><li><span>JP-02 东京</span><b>36 ms</b></li><li><span>SG-03 新加坡</span><b>49 ms</b></li><li><span>US-04 圣何塞</span><b>132 ms</b></li></ul>
+  <a class="side-ad-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">加速器下载</a>
+</aside>
+      <div class="card">
+        <h3 style="font-size:15.5px">关于这些文章</h3>
+        <p style="font-size:13.6px">写的人就是值守线路的那几个人。数据来自入口机探测记录与工单复现，能贴的都贴了，涉及用户隐私的部分做了脱敏。</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap foot-grid">
+  <div>
+    <p class="foot-name">尔湾云 <i>ERWAN CLOUD · erwanyun.com.cn</i></p>
+    <p>四个入口分开跑，往香港、东京、新加坡、圣何塞各铺一条独立中转，客户端按丢包与延迟自动换路。Windows、macOS、安卓、iOS 与 OpenWrt 共用一份订阅，换设备不用重新导配置。</p>
+    <p class="foot-meta">客服电话：400-780-2261（9:00–23:00 人工）<br>客服邮箱：<a href="mailto:support@erwanyun.com.cn">support@erwanyun.com.cn</a><br>线路巡检：每日 04:00 / 16:00 两轮</p>
+  </div>
+  <div><p class="foot-h">产品</p><ul>
+    <li><a href="../../download/">客户端下载</a></li>
+    <li><a href="../../pricing/">套餐与计费</a></li>
+    <li><a href="../../network/">线路与节点</a></li>
+    <li><a href="../../status/">线路监测</a></li>
+  </ul></div>
+  <div><p class="foot-h">帮助</p><ul>
+    <li><a href="../../guide/">配置教程</a></li>
+    <li><a href="../../guide/first-connect/">首次连接</a></li>
+    <li><a href="../../faq/">常见问题</a></li>
+    <li><a href="../../contact/">联系我们</a></li>
+  </ul></div>
+  <div><p class="foot-h">关于</p><ul>
+    <li><a href="../../about/">关于尔湾云</a></li>
+    <li><a href="../../articles/">技术笔记</a></li>
+    <li><a href="../../legal/terms/">服务条款</a></li>
+    <li><a href="../../legal/privacy/">隐私说明</a></li>
+  </ul></div>
+</div>
+<div class="wrap foot-end">
+  <p>© 2026 尔湾云 · erwanyun.com.cn · 线路数据与文章由运维组自行整理</p>
+  <p><a href="../../legal/terms/">服务条款</a> · <a href="../../legal/privacy/">隐私说明</a> · <a href="../../sitemap.xml">网站地图</a></p>
+</div>
+</footer>
+<button class="totop" type="button" aria-label="回到顶部">↑</button>
+<div class="popup-ad" id="popupAd" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden>
+  <div class="popup-content" role="document">
+      <button class="popup-close" type="button" aria-label="关闭广告">×</button>
+      <span class="popup-ad-label">广告</span>
+      <div class="popup-stack">
+        <a class="popup-link" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer">
+          <p class="popup-title" id="popup-title">Clash 机场推荐</p>
+          <img width="1200" height="300" class="popup-image" src="../../assets/ad-popup.png" alt="Clash 机场推荐广告" referrerpolicy="no-referrer" data-fb="1" data-fallback="../../assets/ad-popup.png" fetchpriority="high">
+        </a>
+        <div class="popup-shop-wrap"><a class="popup-shop-btn" href="https://189.24.66.76/register?aff=DjVQGjJK" target="_blank" rel="sponsored noopener noreferrer" aria-label="打开加速器下载页面">加速器下载</a></div>
+      </div>
+    </div>
+</div>
+<script src="../../assets/js/main.js" defer></script>
+</body>
+</html>
